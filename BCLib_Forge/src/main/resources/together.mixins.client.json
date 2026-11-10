@@ -1,0 +1,14 @@
+{
+  "required": false,
+  "minVersion": "0.8",
+  "package": "org.betterx.worlds.together.mixin.client",
+  "compatibilityLevel": "JAVA_17",
+  "refmap": "bclib.refmap.json",
+  "client": [
+    "CreateWorldScreen_Mixin",
+    "WorldOpenFlowsMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

@@ -2,7 +2,6 @@ package org.betterx.betterend.world.surface;
 
 import org.betterx.bclib.interfaces.NumericProvider;
 import org.betterx.bclib.mixin.common.SurfaceRulesContextAccessor;
-import org.betterx.bclib.util.MHelper;
 import org.betterx.betterend.noise.OpenSimplexNoise;
 
 import com.mojang.serialization.Codec;
@@ -17,28 +16,34 @@ public class UmbraSurfaceNoiseCondition implements NumericProvider {
                                                                             .codec();
 
     private static final OpenSimplexNoise NOISE = new OpenSimplexNoise(1512);
+    private static final OpenSimplexNoise JITTER = new OpenSimplexNoise(1513);
+    private static final ThreadLocal<ColumnCache> CACHE = ThreadLocal.withInitial(ColumnCache::new);
 
     @Override
     public int getNumber(SurfaceRulesContextAccessor context) {
-        final int x = context.getBlockX();
-        final int z = context.getBlockZ();
-        return getDepth(x, z);
+        return getDepth(context.getBlockX(), context.getBlockZ());
     }
 
     public static int getDepth(int x, int z) {
-        final double value = NOISE.eval(x * 0.03, z * 0.03) + NOISE.eval(
-                x * 0.1,
-                z * 0.1
-        ) * 0.3 + MHelper.randRange(
-                -0.1,
-                0.1,
-                MHelper.RANDOM_SOURCE
-        );
-        if (value > 0.4) return 0;
-        if (value > 0.15) return 1;
-        if (value > -0.15) return 2;
-        if (value > -0.4) return 3;
+        ColumnCache cache = CACHE.get();
+        if (cache.x != x || cache.z != z) {
+            cache.x = x;
+            cache.z = z;
+            cache.value = NOISE.eval(x * 0.03, z * 0.03)
+                    + NOISE.eval(x * 0.1, z * 0.1) * 0.3
+                    + JITTER.eval(x * 0.37, z * 0.37) * 0.1;
+        }
+        if (cache.value > 0.4) return 0;
+        if (cache.value > 0.15) return 1;
+        if (cache.value > -0.15) return 2;
+        if (cache.value > -0.4) return 3;
         return 4;
+    }
+
+    private static final class ColumnCache {
+        private int x = Integer.MIN_VALUE;
+        private int z = Integer.MIN_VALUE;
+        private double value;
     }
 
     @Override

@@ -35,7 +35,6 @@ import com.google.common.collect.Sets;
 
 import java.util.Map;
 import java.util.Set;
-import java.util.stream.IntStream;
 
 public class TunelCaveFeature extends EndCaveFeature {
     private static int tunnelFloorErrCounter = 0;
@@ -45,7 +44,7 @@ public class TunelCaveFeature extends EndCaveFeature {
     private Set<BlockPos> generate(WorldGenLevel world, BlockPos center, RandomSource random) {
         int cx = center.getX() >> 4;
         int cz = center.getZ() >> 4;
-        if ((long) cx * (long) cx + (long) cz + (long) cz < 256) {
+        if ((long) cx * (long) cx + (long) cz * (long) cz < 256L) {
             return Sets.newHashSet();
         }
 
@@ -59,7 +58,7 @@ public class TunelCaveFeature extends EndCaveFeature {
         OpenSimplexNoise noiseV = new OpenSimplexNoise(rand.nextInt());
         OpenSimplexNoise noiseD = new OpenSimplexNoise(rand.nextInt());
 
-        Set<BlockPos> positions = Sets.newConcurrentHashSet();
+        Set<BlockPos> positions = Sets.newHashSet();
 
         float a = hasCaves(world, new BlockPos(x1, 0, z1)) ? 1F : 0F;
         float b = hasCaves(world, new BlockPos(x2, 0, z1)) ? 1F : 0F;
@@ -67,8 +66,8 @@ public class TunelCaveFeature extends EndCaveFeature {
         float d = hasCaves(world, new BlockPos(x2, 0, z2)) ? 1F : 0F;
 
         ChunkAccess chunk = world.getChunk(cx, cz);
-        IntStream.range(0, 256).parallel().forEach(index -> {
-            MutableBlockPos pos = new MutableBlockPos();
+        MutableBlockPos pos = new MutableBlockPos();
+        for (int index = 0; index < 256; index++) {
             int x = index & 15;
             int z = index >> 4;
             int wheight = chunk.getHeight(Types.WORLD_SURFACE_WG, x, z);
@@ -101,7 +100,7 @@ public class TunelCaveFeature extends EndCaveFeature {
                     }
                 }
             }
-        });
+        }
         positions.forEach(bpos -> BlocksHelper.setWithoutUpdate(world, bpos, CAVE_AIR));
 
         return positions;

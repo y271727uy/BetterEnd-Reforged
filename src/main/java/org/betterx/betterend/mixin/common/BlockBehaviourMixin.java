@@ -31,20 +31,23 @@ public abstract class BlockBehaviourMixin {
             CallbackInfoReturnable<List<ItemStack>> info
     ) {
         if (state.is(Blocks.GLOWSTONE)) {
-            ItemStack tool = builder.getParameter(LootContextParams.TOOL);
+            ItemStack tool = builder.getOptionalParameter(LootContextParams.TOOL);
             if (tool != null && tool.getItem() instanceof EndHammerItem) {
+                if (EnchantmentHelper.getItemEnchantmentLevel(Enchantments.SILK_TOUCH, tool) > 0) {
+                    return;
+                }
                 int min = 3;
                 int max = 4;
-                int count = 0;
                 int fortune = EnchantmentHelper.getItemEnchantmentLevel(Enchantments.BLOCK_FORTUNE, tool);
                 if (fortune > 0) {
                     fortune /= Enchantments.BLOCK_FORTUNE.getMaxLevel();
                     min = Mth.clamp(min + fortune, min, max);
                     if (min == max) {
                         info.setReturnValue(Lists.newArrayList(new ItemStack(Items.GLOWSTONE_DUST, max)));
+                        return;
                     }
                 }
-                count = MHelper.randRange(min, max, MHelper.RANDOM_SOURCE);
+                int count = MHelper.randRange(min, max, builder.getLevel().getRandom());
                 info.setReturnValue(Lists.newArrayList(new ItemStack(Items.GLOWSTONE_DUST, count)));
             }
         }

@@ -5,10 +5,12 @@ import org.betterx.betterend.client.render.BetterEndSkyEffect;
 import org.betterx.betterend.events.ItemTooltipCallback;
 import org.betterx.betterend.interfaces.MultiModelItem;
 import org.betterx.betterend.item.CrystaliteArmor;
+import org.betterx.betterend.recipe.builders.InfusionRecipe;
 import org.betterx.betterend.registry.*;
 import org.betterx.betterend.world.generator.GeneratorOptions;
 
 import net.minecraft.ChatFormatting;
+import net.minecraft.client.RecipeBookCategories;
 import net.minecraft.client.renderer.Sheets;
 import net.minecraft.client.resources.model.ModelResourceLocation;
 import net.minecraft.network.chat.Component;
@@ -22,6 +24,7 @@ import net.minecraftforge.client.event.EntityRenderersEvent;
 import net.minecraftforge.client.event.ModelEvent;
 import net.minecraftforge.client.event.RegisterDimensionSpecialEffectsEvent;
 import net.minecraftforge.client.event.RegisterParticleProvidersEvent;
+import net.minecraftforge.client.event.RegisterRecipeBookCategoriesEvent;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.event.entity.player.ItemTooltipEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
@@ -63,6 +66,11 @@ public class BetterEndClient {
             registerTooltips();
             MinecraftForge.EVENT_BUS.addListener(BetterEndClient::onItemTooltip);
         });
+    }
+
+    @SubscribeEvent
+    public static void onRegisterRecipeBookCategories(RegisterRecipeBookCategoriesEvent event) {
+        event.registerRecipeCategoryFinder(InfusionRecipe.TYPE, recipe -> RecipeBookCategories.UNKNOWN);
     }
 
     @SubscribeEvent

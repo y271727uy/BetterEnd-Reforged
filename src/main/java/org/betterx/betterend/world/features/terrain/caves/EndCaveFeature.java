@@ -70,9 +70,9 @@ public abstract class EndCaveFeature extends DefaultFeature {
             if (biome != null) {
                 ChunkGenerator generator = featureConfig.chunkGenerator();
                 setBiomes(world, biome, caveBlocks);
-                Set<BlockPos> floorPositions = Sets.newConcurrentHashSet();
-                Set<BlockPos> ceilPositions = Sets.newConcurrentHashSet();
-                caveBlocks.parallelStream().forEach((bpos) -> {
+                Set<BlockPos> floorPositions = Sets.newHashSet();
+                Set<BlockPos> ceilPositions = Sets.newHashSet();
+                for (BlockPos bpos : caveBlocks) {
                     if (world.getBlockState(bpos).canBeReplaced()) {
                         BlockPos side = bpos.below();
                         if (world.getBlockState(side).is(CommonBlockTags.GEN_END_STONES)) {
@@ -83,7 +83,7 @@ public abstract class EndCaveFeature extends DefaultFeature {
                             ceilPositions.add(side);
                         }
                     }
-                });
+                }
 
                 BlockState surfaceBlock = EndBiome.findTopMaterial(biome.bclBiome);
                 if (biome.bclBiome instanceof EndCaveBiome caveBiome) {

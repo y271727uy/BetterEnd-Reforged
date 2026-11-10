@@ -67,6 +67,9 @@ public class BlockEntityHydrothermalVent extends BlockEntity {
             BlockState state,
             BlockEntityHydrothermalVent blockEntity
     ) {
+        if ((level.getGameTime() & 3L) != (worldPosition.asLong() & 3L)) {
+            return;
+        }
         final MutableBlockPos POS = GlobalState.stateForThread().POS;
         boolean active = state.getValue(HydrothermalVentBlock.ACTIVATED);
         POS.set(worldPosition).move(Direction.UP);

@@ -15,7 +15,6 @@ import net.minecraft.world.level.block.state.BlockState;
 import com.google.common.collect.Sets;
 
 import java.util.Set;
-import java.util.stream.IntStream;
 
 public class RoundCaveFeature extends EndCaveFeature {
     @Override
@@ -32,45 +31,42 @@ public class RoundCaveFeature extends EndCaveFeature {
         double hr = radius * 0.75;
         double nr = radius * 0.25;
 
-        int dx = x2 - x1 + 1;
-        int dz = z2 - z1 + 1;
-        int count = dx * dz;
-        Set<BlockPos> blocks = Sets.newConcurrentHashSet();
-        IntStream.range(0, count).parallel().forEach(index -> {
-            MutableBlockPos bpos = new MutableBlockPos();
-            int x = (index % dx) + x1;
-            int z = (index / dx) + z1;
-            bpos.setX(x);
-            bpos.setZ(z);
+        Set<BlockPos> blocks = Sets.newHashSet();
+        MutableBlockPos bpos = new MutableBlockPos();
+        for (int x = x1; x <= x2; x++) {
             int xsq = MHelper.sqr(x - center.getX());
-            int zsq = MHelper.sqr(z - center.getZ());
-            int dxz = xsq + zsq;
-            BlockState state;
-            for (int y = y1; y <= y2; y++) {
-                int ysq = (int) MHelper.sqr((y - center.getY()) * 1.6);
-                double r = noise.eval(x * 0.1, y * 0.1, z * 0.1) * nr + hr;
-                double dist = dxz + ysq;
-                if (dist < r * r) {
-                    bpos.setY(y);
-                    state = world.getBlockState(bpos);
-                    if (isReplaceable(state) && !isWaterNear(world, bpos)) {
-                        blocks.add(bpos.immutable());
+            bpos.setX(x);
+            for (int z = z1; z <= z2; z++) {
+                int zsq = MHelper.sqr(z - center.getZ());
+                int dxz = xsq + zsq;
+                bpos.setZ(z);
+                BlockState state;
+                for (int y = y1; y <= y2; y++) {
+                    int ysq = (int) MHelper.sqr((y - center.getY()) * 1.6);
+                    double r = noise.eval(x * 0.1, y * 0.1, z * 0.1) * nr + hr;
+                    double dist = dxz + ysq;
+                    if (dist < r * r) {
+                        bpos.setY(y);
+                        state = world.getBlockState(bpos);
+                        if (isReplaceable(state) && !isWaterNear(world, bpos)) {
+                            blocks.add(bpos.immutable());
 
-                        while (state.is(BlockTags.LEAVES)) {
-                            bpos.setY(bpos.getY() + 1);
-                            state = world.getBlockState(bpos);
-                        }
+                            while (state.is(BlockTags.LEAVES)) {
+                                bpos.setY(bpos.getY() + 1);
+                                state = world.getBlockState(bpos);
+                            }
 
-                        bpos.setY(y - 1);
-                        while (state.is(BlockTags.LEAVES)) {
-                            bpos.setY(bpos.getY() - 1);
-                            state = world.getBlockState(bpos);
+                            bpos.setY(y - 1);
+                            while (state.is(BlockTags.LEAVES)) {
+                                bpos.setY(bpos.getY() - 1);
+                                state = world.getBlockState(bpos);
+                            }
                         }
                     }
                 }
             }
-        });
-        blocks.forEach(bpos -> BlocksHelper.setWithoutUpdate(world, bpos, CAVE_AIR));
+        }
+        blocks.forEach(airPos -> BlocksHelper.setWithoutUpdate(world, airPos, CAVE_AIR));
 
         return blocks;
     }

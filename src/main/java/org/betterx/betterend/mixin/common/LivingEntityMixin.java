@@ -63,14 +63,23 @@ public abstract class LivingEntityMixin extends Entity {
             if (owner.getHealth() > maxHealth) {
                 owner.setHealth(maxHealth);
             }
-            if (CrystaliteArmor.hasFullSet(owner)) {
+            boolean crystalite = false;
+            boolean applier = false;
+            for (ItemStack armorStack : getArmorSlots()) {
+                Item armorItem = armorStack.getItem();
+                crystalite |= armorItem instanceof CrystaliteArmor;
+                applier |= armorItem instanceof MobEffectApplier;
+            }
+            if (crystalite && CrystaliteArmor.hasFullSet(owner)) {
                 CrystaliteArmor.applySetEffect(owner);
             }
-            getArmorSlots().forEach(itemStack -> {
-                if (itemStack.getItem() instanceof MobEffectApplier) {
-                    ((MobEffectApplier) itemStack.getItem()).applyEffect(owner);
-                }
-            });
+            if (applier) {
+                getArmorSlots().forEach(itemStack -> {
+                    if (itemStack.getItem() instanceof MobEffectApplier effectArmor) {
+                        effectArmor.applyEffect(owner);
+                    }
+                });
+            }
         }
     }
 

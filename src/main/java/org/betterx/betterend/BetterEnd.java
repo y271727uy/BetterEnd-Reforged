@@ -15,6 +15,7 @@ import org.betterx.betterend.effects.EndStatusEffects;
 import org.betterx.betterend.integration.Integrations;
 import org.betterx.betterend.network.RitualUpdate;
 import org.betterx.betterend.recipe.builders.InfusionRecipe;
+import org.betterx.betterend.recipe.builders.WaterBottleRecipe;
 import org.betterx.betterend.registry.*;
 import org.betterx.betterend.tab.CreativeTabs;
 import org.betterx.betterend.util.BonemealPlants;
@@ -62,6 +63,7 @@ public class BetterEnd {
         modBus.addListener(EndPotions::onRegister);
         modBus.addListener(EndParticles::onRegister);
         modBus.addListener(EndStructures::onRegister);
+        modBus.addListener(WaterBottleRecipe::register);
         modBus.addListener(EventPriority.HIGHEST, this::registerFeatures);
         modBus.addListener(EventPriority.HIGHEST, this::ensureItemsLoaded);
         modBus.addListener(EventPriority.LOWEST, RegistryBootstrap::register);
@@ -72,6 +74,7 @@ public class BetterEnd {
 
     private void onCommonSetup(final FMLCommonSetupEvent event) {
         onInitialize();
+        event.enqueueWork(EndPotions::register);
     }
 
     public void onInitialize() {
@@ -82,7 +85,6 @@ public class BetterEnd {
         EndMenuTypes.ensureStaticallyLoaded();
         EndBiomes.register();
         EndTags.register();
-        EndPotions.register();
         InfusionRecipe.register();
         EndStructures.register();
         GeneratorOptions.init();

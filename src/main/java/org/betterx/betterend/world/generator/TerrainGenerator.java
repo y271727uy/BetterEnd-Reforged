@@ -26,18 +26,29 @@ import net.minecraft.world.level.dimension.LevelStem;
 import net.minecraft.world.level.levelgen.*;
 
 import com.google.common.collect.Lists;
-import com.google.common.collect.Maps;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 import java.awt.*;
 import java.lang.reflect.Field;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.locks.ReentrantLock;
 import org.jetbrains.annotations.Nullable;
 
 public class TerrainGenerator {
-    private static final Map<Point, TerrainBoolCache> TERRAIN_BOOL_CACHE_MAP = Maps.newHashMap();
+    private static final int TERRAIN_CACHE_LIMIT = 256;
+    private static final Map<Point, TerrainBoolCache> TERRAIN_BOOL_CACHE_MAP = new LinkedHashMap<>(
+            64,
+            0.75F,
+            true
+    );
+    private static final Map<Long, Float> DEPTH_CACHE = new LinkedHashMap<>(512, 0.75F, true) {
+        @Override
+        protected boolean removeEldestEntry(Map.Entry<Long, Float> eldest) {
+            return size() > 4096;
+        }
+    };
     private static final ReentrantLock LOCKER = new ReentrantLock();
     private static final Point POS = new Point();
     private static final double SCALE_XZ = 8.0;
@@ -67,6 +78,7 @@ public class TerrainGenerator {
         noise1 = new OpenSimplexNoise(random.nextInt());
         noise2 = new OpenSimplexNoise(random.nextInt());
         TERRAIN_BOOL_CACHE_MAP.clear();
+        DEPTH_CACHE.clear();
         TerrainGenerator.biomeSource = biomeSource;
         TerrainGenerator.sampler = sampler;
     }
@@ -93,9 +105,6 @@ public class TerrainGenerator {
         LOCKER.lock();
         final float fadeOutDist = 27.0f;
         final float fadOutStart = maxHeight - (fadeOutDist + 1);
-        largeIslands.clearCache();
-        mediumIslands.clearCache();
-        smallIslands.clearCache();
 
         int x = Mth.floor(posX / scaleXZ);
         int z = Mth.floor(posZ / scaleXZ);
@@ -134,6 +143,9 @@ public class TerrainGenerator {
             buffer[y] = dist;
         }
 
+        largeIslands.clearCache();
+        mediumIslands.clearCache();
+        smallIslands.clearCache();
         LOCKER.unlock();
     }
 
@@ -141,8 +153,14 @@ public class TerrainGenerator {
         if (biomeSource == null) {
             return 0;
         }
+        long key = ((long) x << 32) ^ (z & 0xFFFFFFFFL);
+        Float cached = DEPTH_CACHE.get(key);
+        if (cached != null) {
+            return cached;
+        }
         BCLBiome biome = getBiome(biomeSource, x, z);
         if (biome != null && biome.settings.getTerrainHeight() < 0.1F) {
+            DEPTH_CACHE.put(key, 0F);
             return 0F;
         }
         float depth = 0F;
@@ -152,6 +170,7 @@ public class TerrainGenerator {
             biome = getBiome(biomeSource, px, pz);
             depth += biome == null ? 0 : (biome.settings.getTerrainHeight() * COEF[i]);
         }
+        DEPTH_CACHE.put(key, depth);
         return depth;
     }
 
@@ -189,8 +208,11 @@ public class TerrainGenerator {
 
         TerrainBoolCache section = TERRAIN_BOOL_CACHE_MAP.get(POS);
         if (section == null) {
-            if (TERRAIN_BOOL_CACHE_MAP.size() > 64) {
-                TERRAIN_BOOL_CACHE_MAP.clear();
+            while (TERRAIN_BOOL_CACHE_MAP.size() >= TERRAIN_CACHE_LIMIT) {
+                var iterator = TERRAIN_BOOL_CACHE_MAP.entrySet().iterator();
+                if (!iterator.hasNext()) break;
+                iterator.next();
+                iterator.remove();
             }
             section = new TerrainBoolCache();
             TERRAIN_BOOL_CACHE_MAP.put(new Point(POS.x, POS.y), section);
@@ -299,14 +321,25 @@ public class TerrainGenerator {
         final int firstCellZ = accessor.bnv_getFirstCellZ();
 
         x *= sizeXZ;
+        double[] column = null;
         for (int cellXZ = 0; cellXZ < cellSizeXZ; ++cellXZ) {
             int z = (firstCellZ + cellXZ) * sizeXZ;
+            boolean filled = false;
             for (NoiseChunk.NoiseInterpolator noiseInterpolator : interpolators) {
                 if (noiseInterpolator instanceof NoiseInterpolatorAccessor interpolator) {
                     final double[] ds = (primarySlice
                             ? interpolator.be_getSlice0()
                             : interpolator.be_getSlice1())[cellXZ];
-                    fillTerrainDensity(ds, x, z, sizeXZ, sizeY, noiseSettings.height());
+                    if (!filled) {
+                        fillTerrainDensity(ds, x, z, sizeXZ, sizeY, noiseSettings.height());
+                        if (column == null || column.length < ds.length) {
+                            column = new double[ds.length];
+                        }
+                        System.arraycopy(ds, 0, column, 0, ds.length);
+                        filled = true;
+                    } else {
+                        System.arraycopy(column, 0, ds, 0, ds.length);
+                    }
                 }
             }
         }

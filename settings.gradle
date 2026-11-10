@@ -13,8 +13,8 @@ def allowLocalLibUse = true
 def allowLocalLibInConsoleMode = true
 
 //The path were to look for the local BCLib
-def BCLibPath = '../BCLib-1.20.1'
-def WunderLibPath = '../WunderLib-1.20.1'
+def BCLibPath = 'BCLib_Forge'
+
 
 
 // #### Logic ####
@@ -25,8 +25,7 @@ def isIDE = properties.containsKey('android.injected.invoked.from.ide')
 
 println "IntelliJ: ${isIDE}"
 
-def BCLibFolder = new File(BCLibPath)
-def WunderLibFolder = new File(WunderLibPath)
+def BCLibFolder = new File(settingsDir, BCLibPath)
 if (allowLocalLibUse && (isIDE || allowLocalLibInConsoleMode) && BCLibFolder.exists()) {
     println "Using local BCLib from '${BCLibFolder}' in IntelliJ"
     println "If you do not want to load the local version of BClib"
@@ -41,8 +40,4 @@ if (allowLocalLibUse && (isIDE || allowLocalLibInConsoleMode) && BCLibFolder.exi
     include ':BCLib'
     project(":BCLib").projectDir = BCLibFolder
     project(':BCLib').buildFileName = './bclib-composit.gradle'
-
-    include ':WunderLib'
-    project(":WunderLib").projectDir = WunderLibFolder
-    project(':WunderLib').buildFileName = './wunderlib-composit.gradle'
 } 

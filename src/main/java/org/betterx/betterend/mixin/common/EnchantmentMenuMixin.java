@@ -1,18 +1,23 @@
 package org.betterx.betterend.mixin.common;
 
-import org.betterx.worlds.together.tag.v3.CommonBlockTags;
-
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.tags.BlockTags;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.Container;
 import net.minecraft.world.inventory.*;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.item.enchantment.EnchantmentInstance;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.EnchantmentTableBlock;
+
+import net.minecraftforge.event.ForgeEventFactory;
 
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
+import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
@@ -59,61 +64,32 @@ public abstract class EnchantmentMenuMixin extends AbstractContainerMenu {
             ItemStack itemStack = inventory.getItem(0);
             if (!itemStack.isEmpty() && itemStack.isEnchantable()) {
                 this.access.execute((world, blockPos) -> {
-                    int i = 0;
-
-                    int j;
-                    for (j = -1; j <= 1; ++j) {
-                        for (int k = -1; k <= 1; ++k) {
-                            if ((j != 0 || k != 0) && world.isEmptyBlock(blockPos.offset(
-                                    k,
-                                    0,
-                                    j
-                            )) && world.isEmptyBlock(
-                                    blockPos.offset(k, 1, j))) {
-                                if (world.getBlockState(blockPos.offset(k * 2, 0, j * 2))
-                                         .is(CommonBlockTags.BOOKSHELVES)) {
-                                    ++i;
-                                }
-
-                                if (world.getBlockState(blockPos.offset(k * 2, 1, j * 2))
-                                         .is(CommonBlockTags.BOOKSHELVES)) {
-                                    ++i;
-                                }
-
-                                if (k != 0 && j != 0) {
-                                    if (world.getBlockState(blockPos.offset(k * 2, 0, j))
-                                             .is(CommonBlockTags.BOOKSHELVES)) {
-                                        ++i;
-                                    }
-
-                                    if (world.getBlockState(blockPos.offset(k * 2, 1, j))
-                                             .is(CommonBlockTags.BOOKSHELVES)) {
-                                        ++i;
-                                    }
-
-                                    if (world.getBlockState(blockPos.offset(k, 0, j * 2))
-                                             .is(CommonBlockTags.BOOKSHELVES)) {
-                                        ++i;
-                                    }
-
-                                    if (world.getBlockState(blockPos.offset(k, 1, j * 2))
-                                             .is(CommonBlockTags.BOOKSHELVES)) {
-                                        ++i;
-                                    }
-                                }
-                            }
+                    float power = 0;
+                    for (BlockPos offset : EnchantmentTableBlock.BOOKSHELF_OFFSETS) {
+                        if (be_isBookshelf(world, blockPos, offset)) {
+                            BlockPos shelfPos = blockPos.offset(offset);
+                            power += world.getBlockState(shelfPos).getEnchantPowerBonus(world, shelfPos);
                         }
                     }
 
                     random.setSeed(enchantmentSeed.get());
 
+                    int j;
                     for (j = 0; j < 3; ++j) {
-                        costs[j] = EnchantmentHelper.getEnchantmentCost(this.random, j, i, itemStack);
+                        costs[j] = EnchantmentHelper.getEnchantmentCost(this.random, j, (int) power, itemStack);
                         enchantClue[j] = -1;
                         levelClue[j] = -1;
                         if (costs[j] < j + 1) {
                             costs[j] = 0;
                         }
+                        costs[j] = ForgeEventFactory.onEnchantmentLevelSet(
+                                world,
+                                blockPos,
+                                j,
+                                (int) power,
+                                itemStack,
+                                costs[j]
+                        );
                     }
 
                     for (j = 0; j < 3; ++j) {
@@ -144,5 +120,15 @@ public abstract class EnchantmentMenuMixin extends AbstractContainerMenu {
     @Shadow
     private List<EnchantmentInstance> getEnchantmentList(ItemStack stack, int slot, int level) {
         return null;
+    }
+
+    @Unique
+    private static boolean be_isBookshelf(Level level, BlockPos tablePos, BlockPos offset) {
+        BlockPos shelfPos = tablePos.offset(offset);
+        if (level.getBlockState(shelfPos).getEnchantPowerBonus(level, shelfPos) == 0) {
+            return false;
+        }
+        BlockPos between = tablePos.offset(offset.getX() / 2, offset.getY(), offset.getZ() / 2);
+        return level.getBlockState(between).is(BlockTags.ENCHANTMENT_POWER_TRANSMITTER);
     }
 }

@@ -2,7 +2,6 @@ package org.betterx.betterend.world.surface;
 
 import org.betterx.bclib.interfaces.NumericProvider;
 import org.betterx.bclib.mixin.common.SurfaceRulesContextAccessor;
-import org.betterx.bclib.util.MHelper;
 import org.betterx.betterend.noise.OpenSimplexNoise;
 
 import com.mojang.serialization.Codec;
@@ -17,22 +16,30 @@ public class SplitNoiseCondition implements NumericProvider {
                                                                      .codec();
 
     private static final OpenSimplexNoise NOISE = new OpenSimplexNoise(4141);
+    private static final OpenSimplexNoise JITTER = new OpenSimplexNoise(4142);
+    private static final ThreadLocal<ColumnCache> CACHE = ThreadLocal.withInitial(ColumnCache::new);
 
     @Override
     public int getNumber(SurfaceRulesContextAccessor context) {
-        final int x = context.getBlockX();
-        final int z = context.getBlockZ();
-        float noise = (float) NOISE.eval(x * 0.1, z * 0.1) + MHelper.randRange(-0.4F, 0.4F, MHelper.RANDOM_SOURCE);
-        return noise > 0 ? 1 : 0;
+        return getNoise(context.getBlockX(), context.getBlockZ()) > 0 ? 1 : 0;
     }
 
     public double getNoise(int x, int z) {
-        float noise = (float) NOISE.eval(x * 0.1, z * 0.1) + MHelper.randRange(
-                -0.2F,
-                0.2F,
-                MHelper.RANDOM_SOURCE
-        );
-        return noise;
+        ColumnCache cache = CACHE.get();
+        if (cache.x != x || cache.z != z) {
+            cache.x = x;
+            cache.z = z;
+            cache.base = (float) NOISE.eval(x * 0.1, z * 0.1);
+            cache.jitter = (float) JITTER.eval(x * 0.37, z * 0.37);
+        }
+        return cache.base + cache.jitter * 0.2F;
+    }
+
+    private static final class ColumnCache {
+        private int x = Integer.MIN_VALUE;
+        private int z = Integer.MIN_VALUE;
+        private float base;
+        private float jitter;
     }
 
 

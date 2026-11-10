@@ -7,6 +7,7 @@ import net.minecraft.core.Registry;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.LevelHeightAccessor;
 import net.minecraft.world.level.biome.Biome;
@@ -22,11 +23,15 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
+import java.util.Map;
 import java.util.Optional;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Predicate;
 
 @Mixin(Structure.class)
 public abstract class StructureMixin {
+    private static final Map<Structure, ResourceLocation> be_structureIds = new ConcurrentHashMap<>();
+
     @Inject(method = "generate", at = @At("HEAD"), cancellable = true)
     private void be_skipDisabledStructure(
             RegistryAccess registryAccess,
@@ -41,9 +46,18 @@ public abstract class StructureMixin {
             Predicate<Holder<Biome>> validBiome,
             CallbackInfoReturnable<StructureStart> cir
     ) {
-        Registry<Structure> registry = registryAccess.registryOrThrow(Registries.STRUCTURE);
-        Optional<ResourceKey<Structure>> key = registry.getResourceKey((Structure)(Object)this);
-        if (key.isPresent() && !Configs.isStructureEnabled(key.get().location())) {
+        Structure structure = (Structure) (Object) this;
+        ResourceLocation id = be_structureIds.get(structure);
+        if (id == null) {
+            Registry<Structure> registry = registryAccess.registryOrThrow(Registries.STRUCTURE);
+            Optional<ResourceKey<Structure>> key = registry.getResourceKey(structure);
+            if (key.isEmpty()) {
+                return;
+            }
+            id = key.get().location();
+            be_structureIds.put(structure, id);
+        }
+        if (!Configs.isStructureEnabled(id)) {
             cir.setReturnValue(StructureStart.INVALID_START);
         }
     }

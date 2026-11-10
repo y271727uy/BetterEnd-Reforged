@@ -52,11 +52,10 @@ version = project.mod_version
 group = project.maven_group
 
 def local_bclib = findProject(':BCLib') != null
-def local_wunderlib = findProject(':WunderLib') != null
 
 repositories {
+    flatDir { dirs 'libs' }
     maven { url "https://maven.minecraftforge.net" }
-    maven { url "https://maven.dblsaiko.net/" }
     maven { url "https://maven.shedaniel.me/" }
     maven { url 'https://maven.blamejared.com' }
     maven { url 'https://jitpack.io' }
@@ -66,7 +65,6 @@ repositories {
     maven { url 'https://maven.ambertation.de/releases' }
     maven { url 'https://repo.spongepowered.org/repository/maven-public/' }
     maven { url "https://api.modrinth.com/maven" }
-    flatDir { dirs 'libs' }
 }
 
 minecraft {
@@ -117,9 +115,6 @@ def datagenTaskDeps = [tasks.matching { it.name == "runData" }]
 if (local_bclib) {
     datagenTaskDeps << project(":BCLib").tasks.matching { it.name == "runData" }
 }
-if (local_wunderlib) {
-    datagenTaskDeps << project(":WunderLib").tasks.matching { it.name == "runData" }
-}
 
 tasks.register("generateBetterXResources") {
     group = "forge"
@@ -156,10 +151,20 @@ tasks.matching { it.name == "runData" }.configureEach {
     finalizedBy(tasks.named("syncGeneratedResources"))
 }
 
+configurations {
+    dev {
+        canBeResolved = false
+        canBeConsumed = true
+    }
+    distLibs
+}
+
 dependencies {
     minecraft "net.minecraftforge:forge:${project.minecraft_version}-${project.forge_version}"
 
     annotationProcessor "org.spongepowered:mixin:0.8.5:processor"
+    compileOnly "io.github.llamalad7:mixinextras-common:0.3.5"
+    annotationProcessor "io.github.llamalad7:mixinextras-common:0.3.5"
 
     compileOnly "com.google.code.findbugs:jsr305:3.0.2"
 
@@ -177,20 +182,18 @@ dependencies {
     runtimeOnly fg.deobf("maven.modrinth:caelus:3.2.0+1.20.1")
     runtimeOnly fg.deobf("maven.modrinth:elytra-slot:k6lA080t")
 
+    def bundledBclib = file("libs/BCLib-${project.bclib_version}.jar")
+
     println "Using local BCLib: ${local_bclib}"
     if (local_bclib) {
         implementation project(path: ":BCLib", configuration: 'dev')
+    } else if (bundledBclib.exists()) {
+        println "Using bundled BCLib: ${bundledBclib.name}"
+        implementation fg.deobf("local:BCLib:${project.bclib_version}")
+        distLibs files(bundledBclib)
     } else {
         implementation fg.deobf("org.betterx:bclib:${project.bclib_version}")
         distLibs "org.betterx:bclib:${project.bclib_version}"
-    }
-
-    println "Using local WunderLib: ${local_wunderlib}"
-    if (local_wunderlib) {
-        implementation project(path: ":WunderLib", configuration: 'dev')
-    } else {
-        implementation fg.deobf("de.ambertation:wunderlib:${project.wunderlib_version}")
-        distLibs "de.ambertation:wunderlib:${project.wunderlib_version}"
     }
 }
 
@@ -221,6 +224,16 @@ processResources {
 tasks.withType(JavaCompile) {
     options.encoding = "UTF-8"
     it.options.release = 17
+    // Removal warnings are expected on 1.20.1 Mojang APIs. Mixin mapping notes
+    // are for unobfuscated third-party targets and do not affect runtime.
+    options.compilerArgs.addAll([
+            "-Xlint:-removal",
+            "-Xlint:-deprecation",
+            "-Xlint:-unchecked",
+            "-AMSG_NO_OBFDATA_FOR_METHOD=note",
+            "-AMSG_NO_OBFDATA_FOR_SHADOW=note",
+            "-AMSG_MISSING_INJECTOR_DESC_SINGLETARGET=note"
+    ])
 }
 
 javadoc {
@@ -241,7 +254,36 @@ java {
     withSourcesJar()
 }
 
+def jarJarMetadataFile = layout.buildDirectory.file("generated/jarjar/metadata.json")
+tasks.register("generateJarJarMetadata") {
+    inputs.property("bclibVersion", project.bclib_version)
+    outputs.file(jarJarMetadataFile)
+    doLast {
+        def out = jarJarMetadataFile.get().asFile
+        out.parentFile.mkdirs()
+        def version = project.bclib_version
+        out.setText("""{
+  "jars": [
+    {
+      "identifier": {
+        "group": "org.betterx",
+        "artifact": "bclib"
+      },
+      "version": {
+        "range": "[${version},)",
+        "artifactVersion": "${version}"
+      },
+      "path": "META-INF/jarjar/bclib-${version}.jar",
+      "isObfuscated": true
+    }
+  ]
+}
+""", "UTF-8")
+    }
+}
+
 jar {
+    dependsOn("generateJarJarMetadata")
     manifest {
         attributes(
                 "MixinConfigs": String.join(",",
@@ -254,14 +296,23 @@ jar {
     duplicatesStrategy = DuplicatesStrategy.EXCLUDE
     from "LICENSE"
     from "LICENSE.ASSETS"
-}
 
-configurations {
-    dev {
-        canBeResolved = false
-        canBeConsumed = true
+    def bundledBclib = file("libs/BCLib-${project.bclib_version}.jar")
+    if (local_bclib) {
+        dependsOn(":BCLib:reobfJar")
     }
-    distLibs
+    if (local_bclib || bundledBclib.exists()) {
+        def packagedBclib = local_bclib
+                ? project(":BCLib").layout.buildDirectory.file("reobfJar/output.jar")
+                : bundledBclib
+        from(packagedBclib) {
+            into "META-INF/jarjar"
+            rename { "bclib-${project.bclib_version}.jar" }
+        }
+        from(jarJarMetadataFile) {
+            into "META-INF/jarjar"
+        }
+    }
 }
 
 artifacts {
@@ -458,29 +509,10 @@ task nextVersion() {
 def distDir = new File(rootProject.projectDir.parentFile, "betterx-dist 1.20.1")
 def modrinthModsDir = new File("C:/Users/Redmi/AppData/Roaming/ModrinthApp/profiles/1.20.1 (1)/mods")
 def betterEndReobfJar = layout.buildDirectory.file("reobfJar/output.jar")
-def bclibReobfJar = local_bclib ? project(":BCLib").layout.buildDirectory.file("reobfJar/output.jar") : null
-def wunderlibReobfJar = local_wunderlib ? project(":WunderLib").layout.buildDirectory.file("reobfJar/output.jar") : null
 tasks.register("copyDistJars", Copy) {
     dependsOn(tasks.named("reobfJar"))
     from(betterEndReobfJar) {
         rename { tasks.named("jar").get().archiveFileName.get() }
-    }
-    if (local_bclib) {
-        dependsOn(project(":BCLib").tasks.named("reobfJar"))
-        from(bclibReobfJar) {
-            rename { project(":BCLib").tasks.named("jar").get().archiveFileName.get() }
-        }
-    } else {
-        dependsOn(configurations.distLibs)
-        from(configurations.distLibs)
-    }
-    if (local_wunderlib) {
-        dependsOn(project(":WunderLib").tasks.named("reobfJar"))
-        from(wunderlibReobfJar) {
-            rename { project(":WunderLib").tasks.named("jar").get().archiveFileName.get() }
-        }
-    } else {
-        dependsOn(configurations.distLibs)
     }
     into(distDir)
 }
@@ -490,23 +522,6 @@ tasks.register("copyModrinthJars", Copy) {
     onlyIf { modrinthModsDir.parentFile.exists() }
     from(betterEndReobfJar) {
         rename { tasks.named("jar").get().archiveFileName.get() }
-    }
-    if (local_bclib) {
-        dependsOn(project(":BCLib").tasks.named("reobfJar"))
-        from(bclibReobfJar) {
-            rename { project(":BCLib").tasks.named("jar").get().archiveFileName.get() }
-        }
-    } else {
-        dependsOn(configurations.distLibs)
-        from(configurations.distLibs)
-    }
-    if (local_wunderlib) {
-        dependsOn(project(":WunderLib").tasks.named("reobfJar"))
-        from(wunderlibReobfJar) {
-            rename { project(":WunderLib").tasks.named("jar").get().archiveFileName.get() }
-        }
-    } else {
-        dependsOn(configurations.distLibs)
     }
     into(modrinthModsDir)
 }

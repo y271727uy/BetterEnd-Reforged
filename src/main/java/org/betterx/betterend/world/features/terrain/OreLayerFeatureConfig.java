@@ -21,8 +21,6 @@ public class OreLayerFeatureConfig implements FeatureConfiguration {
     public final float radius;
     public final int minY;
     public final int maxY;
-    private OpenSimplexNoise noise;
-
     public OreLayerFeatureConfig(BlockState state, float radius, int minY, int maxY) {
         this.state = state;
         this.radius = radius;
@@ -31,9 +29,6 @@ public class OreLayerFeatureConfig implements FeatureConfiguration {
     }
 
     public OpenSimplexNoise getNoise(long seed) {
-        if (noise == null) {
-            noise = new OpenSimplexNoise(seed);
-        }
-        return noise;
+        return new OpenSimplexNoise(seed);
     }
 }

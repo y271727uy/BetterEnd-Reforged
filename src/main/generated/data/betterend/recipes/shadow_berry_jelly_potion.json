@@ -1,5 +1,5 @@
 {
-  "type": "minecraft:crafting_shapeless",
+  "type": "betterend:water_bottle_shapeless",
   "category": "misc",
   "group": "end_berries",
   "ingredients": [
@@ -10,7 +10,11 @@
       "item": "minecraft:sugar"
     },
     {
-      "item": "minecraft:potion"
+      "type": "forge:partial_nbt",
+      "item": "minecraft:potion",
+      "nbt": {
+        "Potion": "minecraft:water"
+      }
     },
     {
       "item": "betterend:gelatine"

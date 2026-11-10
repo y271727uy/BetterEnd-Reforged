@@ -1,5 +1,5 @@
 {
-  "required": true,
+  "required": false,
   "minVersion": "0.8",
   "package": "org.betterx.betterend.mixin.common",
   "plugin": "org.betterx.betterend.mixin.MixinPlugin",
@@ -12,7 +12,6 @@
     "ChorusFlowerBlockMixin",
     "ChorusPlantBlockMixin",
     "ChorusPlantFeatureMixin",
-    "CraftingMenuMixin",
     "EndCityFeatureMixin",
     "EndDragonFightMixin",
     "EnderManMixin",
@@ -34,7 +33,6 @@
     "SlimeMixin",
     "SpikeFeatureMixin",
     "StructureMixin",
-    "WorldGenRegionMixin",
     "portal.EntityAccessor",
     "portal.EntityMixin",
     "portal.ServerPlayerAccessor"

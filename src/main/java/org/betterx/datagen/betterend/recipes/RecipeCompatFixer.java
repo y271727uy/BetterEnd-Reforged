@@ -1,5 +1,7 @@
 package org.betterx.datagen.betterend.recipes;
 
+import org.betterx.betterend.recipe.builders.WaterBottleRecipe;
+
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
@@ -11,6 +13,9 @@ import java.util.Set;
  * Fixes recipe JSON emitted by datagen when optional ingredients resolve to empty arrays in 1.20.1.
  */
 public final class RecipeCompatFixer {
+    private static final Set<String> JELLY_RECIPES = Set.of(
+            "sweet_berry_jelly", "shadow_berry_jelly", "blossom_berry_jelly"
+    );
     private static final Set<String> STONE_BASES = Set.of(
             "azure_jadestone",
             "flavolite",
@@ -36,12 +41,17 @@ public final class RecipeCompatFixer {
     }
 
     public static boolean fix(ResourceLocation id, JsonObject recipe) {
+        String path = id.getPath();
+        if (JELLY_RECIPES.contains(path) || (path.endsWith("_potion")
+                && JELLY_RECIPES.contains(path.substring(0, path.length() - "_potion".length())))) {
+            useWaterBottleRecipe(recipe);
+        }
+
         JsonObject key = asObject(recipe.get("key"));
         if (key == null || key.entrySet().isEmpty()) {
             return true;
         }
 
-        String path = id.getPath();
         for (String symbol : key.keySet().toArray(String[]::new)) {
             JsonElement ingredient = key.get(symbol);
             if (!isEmptyArrayIngredient(ingredient)) {
@@ -56,6 +66,19 @@ public final class RecipeCompatFixer {
         }
 
         return true;
+    }
+
+    private static void useWaterBottleRecipe(JsonObject recipe) {
+        recipe.addProperty("type", WaterBottleRecipe.ID.toString());
+        for (JsonElement ingredient : recipe.getAsJsonArray("ingredients")) {
+            JsonObject object = asObject(ingredient);
+            if (object != null && object.has("item") && "minecraft:potion".equals(object.get("item").getAsString())) {
+                object.addProperty("type", "forge:partial_nbt");
+                JsonObject nbt = new JsonObject();
+                nbt.addProperty("Potion", "minecraft:water");
+                object.add("nbt", nbt);
+            }
+        }
     }
 
     private static JsonElement replacementFor(String path, String symbol) {

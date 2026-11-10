@@ -78,6 +78,7 @@ public class LakePiece extends BasePiece {
         return rimPlants;
     }
     private final Map<Integer, Byte> heightmap = Maps.newHashMap();
+    private final Map<Long, Float> clampCache = Maps.newHashMap();
     private OpenSimplexNoise noise;
     private BlockPos center;
     private float radius;
@@ -561,6 +562,11 @@ public class LakePiece extends BasePiece {
     }
 
     private float getHeightClamp(WorldGenLevel world, int radius, int posX, int posZ) {
+        long key = ((long) posX << 32) ^ (posZ & 0xFFFFFFFFL);
+        Float cached = clampCache.get(key);
+        if (cached != null) {
+            return cached;
+        }
         MutableBlockPos mut = new MutableBlockPos();
         int r2 = radius * radius;
         float height = 0;
@@ -579,7 +585,9 @@ public class LakePiece extends BasePiece {
             }
         }
         height /= max;
-        return Mth.clamp(height, 0, 1);
+        float clamped = Mth.clamp(height, 0, 1);
+        clampCache.put(key, clamped);
+        return clamped;
     }
 
     /**

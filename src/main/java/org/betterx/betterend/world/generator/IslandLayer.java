@@ -13,9 +13,8 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.levelgen.LegacyRandomSource;
 
-import com.google.common.collect.Maps;
-
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -24,8 +23,9 @@ public class IslandLayer {
     private final SDFRadialNoiseMap noise;
     private final SDF island;
 
+    private static final int ISLAND_CACHE_LIMIT = 512;
     private final List<BlockPos> positions = new ArrayList<>(9);
-    private final Map<BlockPos, SDF> islands = Maps.newHashMap();
+    private final Map<BlockPos, SDF> islands = new LinkedHashMap<>(128, 0.75F, false);
     private final OpenSimplexNoise density;
     private final int seed;
     private int lastX = Integer.MIN_VALUE;
@@ -80,27 +80,27 @@ public class IslandLayer {
                     }
                 }
             }
-        }
 
-        int centerSize = GeneratorOptions.getIslandDistChunk();
-        int innerVoidRadiusSqr = GeneratorOptions.getIslandDistBlockSqr();
-        if (TerrainGenerator.config != null) {
-            centerSize = TerrainGenerator.config.centerBiomesSize;
-            innerVoidRadiusSqr = TerrainGenerator.config.innerVoidRadiusSquared;
-        }
-        if (GeneratorOptions.hasCentralIsland() && Math.abs(ix) < centerSize && Math.abs(iz) < centerSize) {
-            int count = positions.size();
-            for (int n = 0; n < count; n++) {
-                BlockPos pos = positions.get(n);
-                long d = (long) pos.getX() * (long) pos.getX() + (long) pos.getZ() * (long) pos.getZ();
-                if (d < innerVoidRadiusSqr) {
-                    positions.remove(n);
-                    count--;
-                    n--;
-                }
+            int centerSize = GeneratorOptions.getIslandDistChunk();
+            int innerVoidRadiusSqr = GeneratorOptions.getIslandDistBlockSqr();
+            if (TerrainGenerator.config != null) {
+                centerSize = TerrainGenerator.config.centerBiomesSize;
+                innerVoidRadiusSqr = TerrainGenerator.config.innerVoidRadiusSquared;
             }
-            if (options.hasCentralIsland) {
-                positions.add(new BlockPos(0, 64, 0));
+            if (GeneratorOptions.hasCentralIsland() && Math.abs(ix) < centerSize && Math.abs(iz) < centerSize) {
+                int count = positions.size();
+                for (int n = 0; n < count; n++) {
+                    BlockPos pos = positions.get(n);
+                    long d = (long) pos.getX() * (long) pos.getX() + (long) pos.getZ() * (long) pos.getZ();
+                    if (d < innerVoidRadiusSqr) {
+                        positions.remove(n);
+                        count--;
+                        n--;
+                    }
+                }
+                if (options.hasCentralIsland) {
+                    positions.add(new BlockPos(0, 64, 0));
+                }
             }
         }
     }
@@ -148,8 +148,13 @@ public class IslandLayer {
     }
 
     public void clearCache() {
-        if (islands.size() > 128) {
-            islands.clear();
+        if (islands.size() <= ISLAND_CACHE_LIMIT) {
+            return;
+        }
+        var iterator = islands.entrySet().iterator();
+        while (islands.size() > ISLAND_CACHE_LIMIT && iterator.hasNext()) {
+            iterator.next();
+            iterator.remove();
         }
     }
 

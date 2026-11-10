@@ -117,10 +117,8 @@ public class EndBiomes {
     private static void onWorldLoad(ServerLevel level, long seed, Registry<Biome> registry) {
         if (CAVE_BIOMES == null || CAVE_BIOMES.biomeRegistry != registry) {
             CAVE_BIOMES = new BiomePicker(registry);
-            registry.stream()
-                    .filter(biome -> registry.getResourceKey(biome).isPresent())
-                    .map(biome -> registry.getHolderOrThrow(registry.getResourceKey(biome).get()))
-                    .map(biome -> biome.unwrapKey().orElseThrow().location())
+            registry.holders()
+                    .map(holder -> holder.unwrapKey().orElseThrow().location())
                     .filter(id -> BiomeAPI.wasRegisteredAs(id, END_CAVE))
                     .map(BiomeAPI::getBiome)
                     .filter(bcl -> !BCLBiomeRegistry.isEmptyBiome(bcl))
