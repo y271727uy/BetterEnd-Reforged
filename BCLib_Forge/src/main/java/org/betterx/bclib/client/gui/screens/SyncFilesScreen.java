@@ -1,11 +1,11 @@
 package org.betterx.bclib.client.gui.screens;
 
-import de.ambertation.wunderlib.ui.layout.components.Checkbox;
-import de.ambertation.wunderlib.ui.layout.components.HorizontalStack;
-import de.ambertation.wunderlib.ui.layout.components.LayoutComponent;
-import de.ambertation.wunderlib.ui.layout.components.VerticalStack;
+import org.betterx.bclib.client.gui.layout.components.Checkbox;
+import org.betterx.bclib.client.gui.layout.components.HorizontalStack;
+import org.betterx.bclib.client.gui.layout.components.LayoutComponent;
+import org.betterx.bclib.client.gui.layout.components.VerticalStack;
 import org.betterx.bclib.api.v2.dataexchange.handler.autosync.HelloClient;
-import org.betterx.worlds.together.util.ModUtil;
+import org.betterx.bclib.worlds.together.util.ModUtil;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.CommonComponents;

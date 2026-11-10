@@ -5,8 +5,8 @@ import org.betterx.betterend.integration.EndBiomeIntegration;
 import org.betterx.betterend.integration.Integrations;
 import org.betterx.betterend.integration.byg.biomes.BYGBiomes;
 import org.betterx.betterend.integration.byg.features.BYGFeatures;
-import org.betterx.worlds.together.tag.v3.CommonBlockTags;
-import org.betterx.worlds.together.tag.v3.TagManager;
+import org.betterx.bclib.worlds.together.tag.v3.CommonBlockTags;
+import org.betterx.bclib.worlds.together.tag.v3.TagManager;
 
 import net.minecraft.world.level.block.Block;
 

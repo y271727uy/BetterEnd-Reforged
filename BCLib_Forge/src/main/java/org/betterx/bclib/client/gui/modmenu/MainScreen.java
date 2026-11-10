@@ -1,7 +1,7 @@
 package org.betterx.bclib.client.gui.modmenu;
 
-import de.ambertation.wunderlib.ui.layout.components.*;
-import de.ambertation.wunderlib.ui.vanilla.LayoutScreenWithIcon;
+import org.betterx.bclib.client.gui.layout.components.*;
+import org.betterx.bclib.client.gui.vanilla.LayoutScreenWithIcon;
 import org.betterx.bclib.BCLib;
 import org.betterx.bclib.config.ConfigKeeper;
 import org.betterx.bclib.config.Configs;

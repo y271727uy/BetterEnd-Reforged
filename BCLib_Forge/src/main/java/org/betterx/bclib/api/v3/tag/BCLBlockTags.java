@@ -1,6 +1,6 @@
 package org.betterx.bclib.api.v3.tag;
 
-import org.betterx.worlds.together.tag.v3.TagManager;
+import org.betterx.bclib.worlds.together.tag.v3.TagManager;
 
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.level.block.Block;

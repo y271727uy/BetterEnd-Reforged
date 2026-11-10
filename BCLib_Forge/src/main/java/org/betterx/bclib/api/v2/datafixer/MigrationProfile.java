@@ -3,8 +3,8 @@ package org.betterx.bclib.api.v2.datafixer;
 import org.betterx.bclib.BCLib;
 import org.betterx.bclib.interfaces.PatchBiFunction;
 import org.betterx.bclib.interfaces.PatchFunction;
-import org.betterx.worlds.together.util.ModUtil;
-import org.betterx.worlds.together.world.WorldConfig;
+import org.betterx.bclib.worlds.together.util.ModUtil;
+import org.betterx.bclib.worlds.together.world.WorldConfig;
 
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;

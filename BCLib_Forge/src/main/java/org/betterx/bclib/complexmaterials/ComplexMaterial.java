@@ -8,7 +8,7 @@ import org.betterx.bclib.api.v3.datagen.RecipeDataProvider;
 import org.betterx.bclib.registry.BlockRegistry;
 import org.betterx.bclib.registry.FlammableBlockRegistry;
 import org.betterx.bclib.registry.ItemRegistry;
-import org.betterx.worlds.together.tag.v3.TagManager;
+import org.betterx.bclib.worlds.together.tag.v3.TagManager;
 
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.TagKey;

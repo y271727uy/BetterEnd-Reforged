@@ -4,8 +4,8 @@ import org.betterx.bclib.BCLib;
 import org.betterx.bclib.interfaces.LootPoolAccessor;
 import org.betterx.bclib.interfaces.tools.*;
 import org.betterx.bclib.items.tool.BaseShearsItem;
-import org.betterx.worlds.together.tag.v3.CommonItemTags;
-import org.betterx.worlds.together.tag.v3.ToolTags;
+import org.betterx.bclib.worlds.together.tag.v3.CommonItemTags;
+import org.betterx.bclib.worlds.together.tag.v3.ToolTags;
 
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;

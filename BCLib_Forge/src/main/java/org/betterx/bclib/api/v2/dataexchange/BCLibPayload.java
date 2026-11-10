@@ -4,6 +4,7 @@ import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.resources.ResourceLocation;
 
 import io.netty.buffer.Unpooled;
+import io.netty.handler.codec.DecoderException;
 
 final class BCLibPayload {
     private final ResourceLocation id;
@@ -24,6 +25,9 @@ final class BCLibPayload {
     static BCLibPayload decode(FriendlyByteBuf buf) {
         ResourceLocation id = buf.readResourceLocation();
         int size = buf.readVarInt();
+        if (size < 0 || size > buf.readableBytes()) {
+            throw new DecoderException("Invalid BCLib payload length " + size + " for " + id);
+        }
         byte[] payload = new byte[size];
         buf.readBytes(payload);
         return new BCLibPayload(id, payload);

@@ -4,7 +4,7 @@ import org.betterx.bclib.recipes.BCLRecipeBuilder;
 import org.betterx.betterend.BetterEnd;
 import org.betterx.betterend.registry.EndBlocks;
 import org.betterx.betterend.registry.EndItems;
-import org.betterx.worlds.together.tag.v3.CommonItemTags;
+import org.betterx.bclib.worlds.together.tag.v3.CommonItemTags;
 
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;

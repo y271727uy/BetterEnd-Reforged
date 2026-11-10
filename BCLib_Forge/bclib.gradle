@@ -112,6 +112,38 @@ tasks.withType(JavaCompile) {
     ])
 }
 
+tasks.register("verifyColorHelper", JavaExec) {
+    group = "verification"
+    description = "Checks BCLib color parsing and array order."
+    dependsOn(tasks.named("testClasses"))
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = "org.betterx.bclib.util.ColorHelperVerification"
+}
+
+tasks.register("verifyVersion", JavaExec) {
+    group = "verification"
+    description = "Checks BCLib version parsing and comparisons."
+    dependsOn(tasks.named("testClasses"))
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = "org.betterx.bclib.util.VersionVerification"
+}
+
+tasks.register("verifyLegacyFormats", JavaExec) {
+    group = "verification"
+    description = "Checks legacy config and packet bodies and relocated layout."
+    dependsOn(tasks.named("testClasses"))
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = "org.betterx.bclib.networking.LegacyFormatVerification"
+    workingDir = layout.buildDirectory.dir("verification/legacy-formats").get().asFile
+    doFirst {
+        workingDir.mkdirs()
+    }
+}
+
+tasks.named("check") {
+    dependsOn(tasks.named("verifyColorHelper"), tasks.named("verifyVersion"), tasks.named("verifyLegacyFormats"))
+}
+
 javadoc {
     options.tags = ["reason"]
     options.stylesheetFile = new File(projectDir, "javadoc.css");

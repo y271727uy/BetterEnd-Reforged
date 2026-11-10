@@ -1,7 +1,7 @@
 package org.betterx.betterend.interfaces.survives;
 
 import org.betterx.bclib.interfaces.SurvivesOnTags;
-import org.betterx.worlds.together.tag.v3.CommonBlockTags;
+import org.betterx.bclib.worlds.together.tag.v3.CommonBlockTags;
 
 import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.TagKey;

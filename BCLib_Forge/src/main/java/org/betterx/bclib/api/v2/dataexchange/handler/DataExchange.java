@@ -32,8 +32,6 @@ abstract public class DataExchange {
     protected final Set<DataHandlerDescriptor> descriptors;
 
 
-    private final boolean didLoadSyncFolder = false;
-
     abstract protected ConnectorClientside clientSupplier(DataExchange api);
 
     abstract protected ConnectorServerside serverSupplier(DataExchange api);
@@ -111,13 +109,6 @@ abstract public class DataExchange {
         ServerPlayer player = (ServerPlayer) event.getEntity();
         api.server.onPlayInit(player.connection, player.server);
         api.server.onPlayReady(player.connection, player.server);
-    }
-
-    @SubscribeEvent
-    public static void onPlayerLoggedOut(PlayerEvent.PlayerLoggedOutEvent event) {
-        DataExchange api = getInstance();
-        ServerPlayer player = (ServerPlayer) event.getEntity();
-        api.server.onPlayDisconnect(player.connection, player.server);
     }
 
 

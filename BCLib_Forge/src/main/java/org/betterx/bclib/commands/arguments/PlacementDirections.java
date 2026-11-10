@@ -1,7 +1,7 @@
 package org.betterx.bclib.commands.arguments;
 
-import de.ambertation.wunderlib.math.Bounds;
-import de.ambertation.wunderlib.math.Float3;
+import org.betterx.bclib.math.Bounds;
+import org.betterx.bclib.math.Float3;
 
 import com.mojang.serialization.Codec;
 import net.minecraft.core.BlockPos;

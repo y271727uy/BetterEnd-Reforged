@@ -2,7 +2,7 @@ package org.betterx.bclib.recipes;
 
 import org.betterx.bclib.BCLib;
 import org.betterx.bclib.api.v3.datagen.RecipeDataProvider;
-import org.betterx.worlds.together.tag.v3.CommonItemTags;
+import org.betterx.bclib.worlds.together.tag.v3.CommonItemTags;
 
 import net.minecraft.data.recipes.RecipeCategory;
 import net.minecraft.tags.ItemTags;

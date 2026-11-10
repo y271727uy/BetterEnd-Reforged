@@ -1,6 +1,6 @@
 package org.betterx.bclib.api.v3.datagen;
 
-import org.betterx.worlds.together.tag.v3.TagRegistry;
+import org.betterx.bclib.worlds.together.tag.v3.TagRegistry;
 
 import net.minecraft.core.HolderLookup;
 import net.minecraft.data.PackOutput;

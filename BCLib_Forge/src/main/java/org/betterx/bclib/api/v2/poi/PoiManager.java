@@ -3,7 +3,7 @@ package org.betterx.bclib.api.v2.poi;
 import org.betterx.bclib.api.v2.levelgen.biomes.InternalBiomeAPI;
 import org.betterx.bclib.BCLib;
 import org.betterx.bclib.mixin.common.PoiTypesAccessor;
-import org.betterx.worlds.together.tag.v3.CommonPoiTags;
+import org.betterx.bclib.worlds.together.tag.v3.CommonPoiTags;
 
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.BuiltInRegistries;

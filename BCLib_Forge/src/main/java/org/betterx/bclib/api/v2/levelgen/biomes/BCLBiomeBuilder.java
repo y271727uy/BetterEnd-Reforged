@@ -8,9 +8,9 @@ import org.betterx.bclib.entity.BCLEntityWrapper;
 import org.betterx.bclib.mixin.common.BiomeGenerationSettingsAccessor;
 import org.betterx.bclib.util.CollectionsUtil;
 import org.betterx.bclib.util.Pair;
-import org.betterx.ui.ColorUtil;
-import org.betterx.worlds.together.surfaceRules.SurfaceRuleRegistry;
-import org.betterx.worlds.together.tag.v3.TagManager;
+import org.betterx.bclib.util.ColorUtil;
+import org.betterx.bclib.worlds.together.surfaceRules.SurfaceRuleRegistry;
+import org.betterx.bclib.worlds.together.tag.v3.TagManager;
 
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderSet;

@@ -16,7 +16,7 @@ import org.betterx.datagen.betterend.recipes.EndBlockLootTableProvider;
 import org.betterx.datagen.betterend.recipes.EndChestLootTableProvider;
 import org.betterx.datagen.betterend.recipes.EndRecipeDataProvider;
 import org.betterx.datagen.betterend.worldgen.EndBiomesDataProvider;
-import org.betterx.worlds.together.tag.v3.TagManager;
+import org.betterx.bclib.worlds.together.tag.v3.TagManager;
 
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.RegistrySetBuilder;

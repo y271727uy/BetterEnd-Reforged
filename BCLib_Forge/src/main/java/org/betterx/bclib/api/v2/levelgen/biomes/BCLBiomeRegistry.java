@@ -3,8 +3,8 @@ package org.betterx.bclib.api.v2.levelgen.biomes;
 import org.betterx.bclib.BCLib;
 import org.betterx.bclib.api.v2.generator.NetherBiomesHelper;
 import org.betterx.bclib.api.v2.generator.TheEndBiomesHelper;
-import org.betterx.worlds.together.WorldsTogether;
-import org.betterx.worlds.together.world.event.WorldBootstrap;
+import org.betterx.bclib.worlds.together.WorldsTogether;
+import org.betterx.bclib.worlds.together.world.event.WorldBootstrap;
 
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.Lifecycle;

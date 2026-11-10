@@ -5,8 +5,8 @@ import org.betterx.bclib.api.v2.levelgen.biomes.BiomeData;
 import org.betterx.bclib.api.v3.datagen.RegistrySupplier;
 import org.betterx.betterend.BetterEnd;
 import org.betterx.datagen.betterend.worldgen.*;
-import org.betterx.worlds.together.surfaceRules.AssignedSurfaceRule;
-import org.betterx.worlds.together.surfaceRules.SurfaceRuleRegistry;
+import org.betterx.bclib.worlds.together.surfaceRules.AssignedSurfaceRule;
+import org.betterx.bclib.worlds.together.surfaceRules.SurfaceRuleRegistry;
 
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.level.biome.Biome;

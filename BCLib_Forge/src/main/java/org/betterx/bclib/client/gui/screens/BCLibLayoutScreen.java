@@ -1,6 +1,6 @@
 package org.betterx.bclib.client.gui.screens;
 
-import de.ambertation.wunderlib.ui.vanilla.LayoutScreenWithIcon;
+import org.betterx.bclib.client.gui.vanilla.LayoutScreenWithIcon;
 import org.betterx.bclib.BCLib;
 
 import net.minecraft.client.gui.screens.Screen;

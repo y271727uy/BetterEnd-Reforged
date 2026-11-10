@@ -1,6 +1,6 @@
 package org.betterx.bclib.api.v3.datagen;
 
-import org.betterx.worlds.together.util.Logger;
+import org.betterx.bclib.worlds.together.util.Logger;
 
 import com.mojang.serialization.DynamicOps;
 import com.mojang.serialization.Encoder;

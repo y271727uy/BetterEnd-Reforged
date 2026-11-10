@@ -1,8 +1,8 @@
 package org.betterx.bclib.client.gui.screens;
 
-import de.ambertation.wunderlib.ui.layout.components.HorizontalStack;
-import de.ambertation.wunderlib.ui.layout.components.LayoutComponent;
-import de.ambertation.wunderlib.ui.layout.components.VerticalStack;
+import org.betterx.bclib.client.gui.layout.components.HorizontalStack;
+import org.betterx.bclib.client.gui.layout.components.LayoutComponent;
+import org.betterx.bclib.client.gui.layout.components.VerticalStack;
 
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;

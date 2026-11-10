@@ -2,7 +2,7 @@ package org.betterx.bclib.registry;
 
 import org.betterx.bclib.BCLib;
 import org.betterx.bclib.config.Configs;
-import org.betterx.worlds.together.worldPreset.WorldPresets;
+import org.betterx.bclib.worlds.together.worldPreset.WorldPresets;
 
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.level.levelgen.presets.WorldPreset;

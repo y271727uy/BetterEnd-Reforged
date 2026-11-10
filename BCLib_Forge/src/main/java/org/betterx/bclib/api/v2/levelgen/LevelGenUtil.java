@@ -7,10 +7,10 @@ import org.betterx.bclib.api.v2.generator.BCLibNetherBiomeSource;
 import org.betterx.bclib.api.v2.generator.config.BCLEndBiomeSourceConfig;
 import org.betterx.bclib.api.v2.generator.config.BCLNetherBiomeSourceConfig;
 import org.betterx.bclib.registry.PresetsRegistry;
-import org.betterx.worlds.together.levelgen.WorldGenUtil;
-import org.betterx.worlds.together.util.ModUtil;
-import org.betterx.worlds.together.world.WorldConfig;
-import org.betterx.worlds.together.worldPreset.TogetherWorldPreset;
+import org.betterx.bclib.worlds.together.levelgen.WorldGenUtil;
+import org.betterx.bclib.worlds.together.util.ModUtil;
+import org.betterx.bclib.worlds.together.world.WorldConfig;
+import org.betterx.bclib.worlds.together.worldPreset.TogetherWorldPreset;
 
 import com.mojang.serialization.Lifecycle;
 import net.minecraft.core.Holder;

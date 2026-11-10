@@ -1,6 +1,6 @@
 package org.betterx.betterend.blocks;
 
-import de.ambertation.wunderlib.math.Float3;
+import org.betterx.bclib.math.Float3;
 import org.betterx.bclib.behaviours.interfaces.BehaviourStone;
 import org.betterx.bclib.interfaces.ClientLevelAccess;
 import org.betterx.betterend.blocks.basis.PedestalBlock;

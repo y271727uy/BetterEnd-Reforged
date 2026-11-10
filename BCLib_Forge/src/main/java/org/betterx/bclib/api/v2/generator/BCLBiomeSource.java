@@ -7,12 +7,12 @@ import org.betterx.bclib.api.v2.levelgen.biomes.BiomeAPI;
 import org.betterx.bclib.api.v2.generator.compat.ExternalBiomeSourceAdapters;
 import org.betterx.bclib.api.v2.generator.compat.ExternalBiomeSourceContext;
 import org.betterx.bclib.config.Configs;
-import org.betterx.worlds.together.biomesource.BiomeSourceHelper;
-import org.betterx.worlds.together.biomesource.MergeableBiomeSource;
-import org.betterx.worlds.together.biomesource.ReloadableBiomeSource;
-import org.betterx.worlds.together.world.BiomeSourceWithNoiseRelatedSettings;
-import org.betterx.worlds.together.world.BiomeSourceWithSeed;
-import org.betterx.worlds.together.world.event.WorldBootstrap;
+import org.betterx.bclib.worlds.together.biomesource.BiomeSourceHelper;
+import org.betterx.bclib.worlds.together.biomesource.MergeableBiomeSource;
+import org.betterx.bclib.worlds.together.biomesource.ReloadableBiomeSource;
+import org.betterx.bclib.worlds.together.world.BiomeSourceWithNoiseRelatedSettings;
+import org.betterx.bclib.worlds.together.world.BiomeSourceWithSeed;
+import org.betterx.bclib.worlds.together.world.event.WorldBootstrap;
 
 import net.minecraft.core.Holder;
 import net.minecraft.core.Registry;

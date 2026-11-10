@@ -2,7 +2,7 @@ package org.betterx.betterend.integration;
 
 import org.betterx.bclib.integration.ModIntegration;
 import org.betterx.betterend.registry.EndItems;
-import org.betterx.worlds.together.tag.v3.TagManager;
+import org.betterx.bclib.worlds.together.tag.v3.TagManager;
 
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.Item;

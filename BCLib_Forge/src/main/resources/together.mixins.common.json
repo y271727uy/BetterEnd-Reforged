@@ -1,13 +1,13 @@
 {
   "required": false,
   "minVersion": "0.8",
-  "package": "org.betterx.worlds.together.mixin.common",
+  "package": "org.betterx.bclib.worlds.together.mixin.common",
   "compatibilityLevel": "JAVA_17",
   "refmap": "bclib.refmap.json",
   "mixins": [
-    "BiomeSourceMixin", "DedicatedServerPropertiesMixin", "DiggerItemAccessor", "MainMixin",
+    "DedicatedServerPropertiesMixin", "DiggerItemAccessor", "MainMixin",
     "MinecraftServerMixin", "MinecraftServerMixinLate", "NoiseBasedChunkGeneratorMixin",
-    "NoiseGeneratorSettingsMixin", "RegistryDataLoaderMixin", "RegistryOpsAccessor", "TagLoaderMixin",
+    "NoiseGeneratorSettingsMixin", "RegistryDataLoaderMixin", "TagLoaderMixin",
     "VanillaRegistriesMixin", "WorldLoaderMixin", "WorldPresetAccessor",
     "WorldPresetMixin", "WorldStem_Mixin"
   ],

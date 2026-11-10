@@ -22,8 +22,8 @@ import org.betterx.betterend.util.BonemealPlants;
 import org.betterx.betterend.util.LootTableUtil;
 import org.betterx.betterend.world.generator.EndLandBiomeDecider;
 import org.betterx.betterend.world.generator.GeneratorOptions;
-import org.betterx.worlds.together.util.Logger;
-import org.betterx.worlds.together.world.WorldConfig;
+import org.betterx.bclib.worlds.together.util.Logger;
+import org.betterx.bclib.worlds.together.world.WorldConfig;
 
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;

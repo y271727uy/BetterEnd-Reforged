@@ -11,9 +11,9 @@ import org.betterx.betterend.blocks.basis.StoneLanternBlock;
 import org.betterx.betterend.recipe.CraftingRecipes;
 import org.betterx.betterend.registry.EndBlocks;
 import org.betterx.betterend.registry.EndItems;
-import org.betterx.worlds.together.tag.v3.CommonBlockTags;
-import org.betterx.worlds.together.tag.v3.CommonItemTags;
-import org.betterx.worlds.together.tag.v3.TagManager;
+import org.betterx.bclib.worlds.together.tag.v3.CommonBlockTags;
+import org.betterx.bclib.worlds.together.tag.v3.CommonItemTags;
+import org.betterx.bclib.worlds.together.tag.v3.TagManager;
 
 import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.ItemTags;

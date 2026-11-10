@@ -5,7 +5,7 @@ import org.betterx.bclib.api.v2.poi.BCLPoiType;
 import org.betterx.bclib.util.BlocksHelper;
 import org.betterx.betterend.registry.EndPoiTypes;
 import org.betterx.betterend.world.biome.EndBiome;
-import org.betterx.worlds.together.world.event.WorldBootstrap;
+import org.betterx.bclib.worlds.together.world.event.WorldBootstrap;
 
 import com.mojang.brigadier.Command;
 import com.mojang.brigadier.CommandDispatcher;

@@ -2,7 +2,7 @@ package org.betterx.bclib.networking;
 
 import org.betterx.bclib.BCLib;
 import org.betterx.bclib.config.Configs;
-import org.betterx.worlds.together.util.ModUtil;
+import org.betterx.bclib.worlds.together.util.ModUtil;
 
 import net.minecraftforge.fml.ModList;
 

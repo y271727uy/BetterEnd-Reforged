@@ -1,6 +1,6 @@
 package org.betterx.betterend.client.effects;
 
-import de.ambertation.wunderlib.math.Float3;
+import org.betterx.bclib.math.Float3;
 import org.betterx.bclib.interfaces.ClientLevelAccess;
 import org.betterx.betterend.blocks.RunedFlavolite;
 import org.betterx.betterend.client.render.EternalCrystalRenderer;

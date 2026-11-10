@@ -5,9 +5,9 @@ import org.betterx.bclib.api.v3.tag.BCLBlockTags;
 import org.betterx.betterend.BetterEnd;
 import org.betterx.betterend.item.tool.EndHammerItem;
 import org.betterx.betterend.world.biome.EndBiome;
-import org.betterx.worlds.together.tag.v3.CommonBlockTags;
-import org.betterx.worlds.together.tag.v3.CommonItemTags;
-import org.betterx.worlds.together.tag.v3.TagManager;
+import org.betterx.bclib.worlds.together.tag.v3.CommonBlockTags;
+import org.betterx.bclib.worlds.together.tag.v3.CommonItemTags;
+import org.betterx.bclib.worlds.together.tag.v3.TagManager;
 
 import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.ItemTags;

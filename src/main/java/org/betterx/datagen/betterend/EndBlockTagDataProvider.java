@@ -2,9 +2,9 @@ package org.betterx.datagen.betterend;
 
 import org.betterx.bclib.api.v3.datagen.TagDataProvider;
 import org.betterx.betterend.BetterEnd;
-import org.betterx.worlds.together.WorldsTogether;
-import org.betterx.worlds.together.tag.v3.CommonBlockTags;
-import org.betterx.worlds.together.tag.v3.TagManager;
+import org.betterx.bclib.worlds.together.WorldsTogether;
+import org.betterx.bclib.worlds.together.tag.v3.CommonBlockTags;
+import org.betterx.bclib.worlds.together.tag.v3.TagManager;
 
 import net.minecraft.core.HolderLookup;
 import net.minecraft.data.PackOutput;

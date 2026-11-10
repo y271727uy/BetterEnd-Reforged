@@ -7,7 +7,7 @@ import org.betterx.bclib.util.StructureHelper;
 import org.betterx.bclib.util.StructureErode;
 import org.betterx.betterend.util.BlockFixer;
 import org.betterx.betterend.util.EndStructureHelper;
-import org.betterx.worlds.together.tag.v3.CommonBlockTags;
+import org.betterx.bclib.worlds.together.tag.v3.CommonBlockTags;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.BlockPos.MutableBlockPos;

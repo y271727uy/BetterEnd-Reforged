@@ -1,7 +1,7 @@
 package org.betterx.bclib.util;
 
 
-import org.betterx.ui.ColorUtil;
+import org.betterx.bclib.util.ColorUtil;
 
 import java.util.ArrayList;
 import java.util.Comparator;

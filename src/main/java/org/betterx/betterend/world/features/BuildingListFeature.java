@@ -2,7 +2,7 @@ package org.betterx.betterend.world.features;
 
 import org.betterx.betterend.util.LootTableUtil;
 import org.betterx.betterend.util.EndStructureHelper;
-import org.betterx.worlds.together.tag.v3.CommonBlockTags;
+import org.betterx.bclib.worlds.together.tag.v3.CommonBlockTags;
 
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;

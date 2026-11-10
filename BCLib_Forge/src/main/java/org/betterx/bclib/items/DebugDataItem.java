@@ -1,12 +1,12 @@
 package org.betterx.bclib.items;
 
-import de.ambertation.wunderlib.math.Bounds;
+import org.betterx.bclib.math.Bounds;
 import org.betterx.bclib.client.models.ModelsHelper;
 import org.betterx.bclib.commands.PlaceCommand;
 import org.betterx.bclib.interfaces.AirSelectionItem;
 import org.betterx.bclib.interfaces.ItemModelProvider;
 import org.betterx.bclib.util.BlocksHelper;
-import org.betterx.ui.ColorUtil;
+import org.betterx.bclib.util.ColorUtil;
 
 import net.minecraft.client.renderer.block.model.BlockModel;
 import net.minecraft.commands.arguments.blocks.BlockStateParser;

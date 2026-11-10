@@ -1,9 +1,9 @@
 package org.betterx.bclib.mixin.common;
 
 import org.betterx.bclib.api.v2.LifeCycleAPI;
-import org.betterx.worlds.together.biomesource.BlueprintBiomeSourceCompat;
-import org.betterx.worlds.together.world.BiomeSourceWithNoiseRelatedSettings;
-import org.betterx.worlds.together.world.BiomeSourceWithSeed;
+import org.betterx.bclib.worlds.together.biomesource.BlueprintBiomeSourceCompat;
+import org.betterx.bclib.worlds.together.world.BiomeSourceWithNoiseRelatedSettings;
+import org.betterx.bclib.worlds.together.world.BiomeSourceWithSeed;
 
 import net.minecraft.core.Holder;
 import net.minecraft.core.RegistryAccess;
@@ -32,7 +32,6 @@ import java.util.function.Supplier;
 
 @Mixin(ServerLevel.class)
 public abstract class ServerLevelMixin extends Level {
-    private static String bclib_lastWorld = null;
 
     protected ServerLevelMixin(
             WritableLevelData writableLevelData,
@@ -97,10 +96,5 @@ public abstract class ServerLevelMixin extends Level {
             }
         }
 
-        if (bclib_lastWorld != null && bclib_lastWorld.equals(levelStorageAccess.getLevelId())) {
-            return;
-        }
-
-        bclib_lastWorld = levelStorageAccess.getLevelId();
     }
 }

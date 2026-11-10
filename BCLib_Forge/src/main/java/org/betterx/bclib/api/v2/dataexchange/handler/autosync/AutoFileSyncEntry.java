@@ -5,9 +5,9 @@ import org.betterx.bclib.api.v2.dataexchange.DataHandler;
 import org.betterx.bclib.api.v2.dataexchange.SyncFileHash;
 import org.betterx.bclib.util.Pair;
 import org.betterx.bclib.util.Triple;
-import org.betterx.worlds.together.util.ModUtil;
-import org.betterx.worlds.together.util.ModUtil.ModInfo;
-import org.betterx.worlds.together.util.PathUtil;
+import org.betterx.bclib.worlds.together.util.ModUtil;
+import org.betterx.bclib.worlds.together.util.ModUtil.ModInfo;
+import org.betterx.bclib.worlds.together.util.PathUtil;
 
 import net.minecraft.network.FriendlyByteBuf;
 
@@ -200,8 +200,8 @@ class AutoFileSyncEntry extends AutoSyncID {
     }
 
     private int serializeFileContent(FriendlyByteBuf buf) {
-        if (!org.betterx.worlds.together.util.PathUtil.isChildOf(
-                org.betterx.worlds.together.util.PathUtil.GAME_FOLDER,
+        if (!org.betterx.bclib.worlds.together.util.PathUtil.isChildOf(
+                org.betterx.bclib.worlds.together.util.PathUtil.GAME_FOLDER,
                 fileName.toPath()
         )) {
             BCLib.LOGGER.error(fileName + " is not within game folder " + PathUtil.GAME_FOLDER + ". Pretending it does not exist.");

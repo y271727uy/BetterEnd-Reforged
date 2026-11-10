@@ -2,7 +2,7 @@ package org.betterx.betterend.blocks;
 
 import org.betterx.bclib.interfaces.CustomColorProvider;
 import org.betterx.bclib.util.BlocksHelper;
-import org.betterx.ui.ColorUtil;
+import org.betterx.bclib.util.ColorUtil;
 
 import net.minecraft.client.color.block.BlockColor;
 import net.minecraft.client.color.item.ItemColor;

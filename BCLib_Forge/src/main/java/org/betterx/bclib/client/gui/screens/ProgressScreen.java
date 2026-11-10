@@ -1,10 +1,10 @@
 package org.betterx.bclib.client.gui.screens;
 
-import de.ambertation.wunderlib.ui.ColorHelper;
-import de.ambertation.wunderlib.ui.layout.components.*;
-import de.ambertation.wunderlib.ui.layout.values.Rectangle;
-import de.ambertation.wunderlib.ui.layout.values.Value;
-import de.ambertation.wunderlib.ui.vanilla.LayoutScreen;
+import org.betterx.bclib.util.ColorHelper;
+import org.betterx.bclib.client.gui.layout.components.*;
+import org.betterx.bclib.client.gui.layout.values.Rectangle;
+import org.betterx.bclib.client.gui.layout.values.Value;
+import org.betterx.bclib.client.gui.vanilla.LayoutScreen;
 import org.betterx.bclib.BCLib;
 
 import com.mojang.blaze3d.platform.GlStateManager;

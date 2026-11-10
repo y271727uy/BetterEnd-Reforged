@@ -2,7 +2,7 @@ package org.betterx.betterend.mixin.common;
 
 import org.betterx.betterend.BetterEnd;
 import org.betterx.betterend.world.generator.GeneratorOptions;
-import org.betterx.worlds.together.world.WorldConfig;
+import org.betterx.bclib.worlds.together.world.WorldConfig;
 
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.level.levelgen.feature.SpikeFeature.EndSpike;

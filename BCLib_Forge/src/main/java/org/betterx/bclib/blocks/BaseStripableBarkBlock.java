@@ -2,8 +2,8 @@ package org.betterx.bclib.blocks;
 
 import org.betterx.bclib.behaviours.interfaces.BehaviourWood;
 import org.betterx.bclib.interfaces.TagProvider;
-import org.betterx.worlds.together.tag.v3.MineableTags;
-import org.betterx.worlds.together.tag.v3.TagManager;
+import org.betterx.bclib.worlds.together.tag.v3.MineableTags;
+import org.betterx.bclib.worlds.together.tag.v3.TagManager;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerPlayer;

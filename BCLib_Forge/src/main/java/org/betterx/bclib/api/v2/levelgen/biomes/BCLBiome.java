@@ -1,7 +1,7 @@
 package org.betterx.bclib.api.v2.levelgen.biomes;
 
 import org.betterx.bclib.util.WeightedList;
-import org.betterx.worlds.together.world.event.WorldBootstrap;
+import org.betterx.bclib.worlds.together.world.event.WorldBootstrap;
 
 import com.mojang.datafixers.Products;
 import com.mojang.serialization.Codec;

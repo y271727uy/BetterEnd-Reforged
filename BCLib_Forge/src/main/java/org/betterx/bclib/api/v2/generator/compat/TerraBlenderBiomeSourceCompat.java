@@ -1,7 +1,7 @@
 package org.betterx.bclib.api.v2.generator.compat;
 
 import org.betterx.bclib.BCLib;
-import org.betterx.worlds.together.biomesource.BiomeSourceHelper;
+import org.betterx.bclib.worlds.together.biomesource.BiomeSourceHelper;
 
 import net.minecraft.core.Holder;
 import net.minecraft.core.Registry;

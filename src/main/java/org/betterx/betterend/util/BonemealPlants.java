@@ -5,7 +5,7 @@ import org.betterx.bclib.api.v3.bonemeal.WaterGrassSpreader;
 import org.betterx.betterend.registry.EndBlocks;
 import org.betterx.betterend.registry.EndFeatures;
 import org.betterx.betterend.registry.EndTags;
-import org.betterx.worlds.together.tag.v3.TagManager;
+import org.betterx.bclib.worlds.together.tag.v3.TagManager;
 
 import net.minecraft.world.level.block.Block;
 

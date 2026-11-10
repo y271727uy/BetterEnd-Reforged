@@ -2,7 +2,7 @@ package org.betterx.betterend.integration.emi;
 
 import org.betterx.betterend.BetterEnd;
 import org.betterx.betterend.recipe.builders.InfusionRecipe;
-import org.betterx.ui.ColorUtil;
+import org.betterx.bclib.util.ColorUtil;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;

@@ -7,14 +7,14 @@ import org.betterx.bclib.api.v2.levelgen.LevelGenUtil;
 import org.betterx.bclib.config.Configs;
 import org.betterx.bclib.interfaces.NoiseGeneratorSettingsProvider;
 import org.betterx.bclib.mixin.common.ChunkGeneratorAccessor;
-import org.betterx.worlds.together.WorldsTogether;
-import org.betterx.worlds.together.biomesource.BlueprintBiomeSourceCompat;
-import org.betterx.worlds.together.biomesource.MergeableBiomeSource;
-import org.betterx.worlds.together.biomesource.ReloadableBiomeSource;
-import org.betterx.worlds.together.chunkgenerator.EnforceableChunkGenerator;
-import org.betterx.worlds.together.chunkgenerator.InjectableSurfaceRules;
-import org.betterx.worlds.together.chunkgenerator.RestorableBiomeSource;
-import org.betterx.worlds.together.world.BiomeSourceWithNoiseRelatedSettings;
+import org.betterx.bclib.worlds.together.WorldsTogether;
+import org.betterx.bclib.worlds.together.biomesource.BlueprintBiomeSourceCompat;
+import org.betterx.bclib.worlds.together.biomesource.MergeableBiomeSource;
+import org.betterx.bclib.worlds.together.biomesource.ReloadableBiomeSource;
+import org.betterx.bclib.worlds.together.chunkgenerator.EnforceableChunkGenerator;
+import org.betterx.bclib.worlds.together.chunkgenerator.InjectableSurfaceRules;
+import org.betterx.bclib.worlds.together.chunkgenerator.RestorableBiomeSource;
+import org.betterx.bclib.worlds.together.world.BiomeSourceWithNoiseRelatedSettings;
 
 import com.mojang.datafixers.DSL;
 import com.mojang.datafixers.types.templates.TypeTemplate;
@@ -48,7 +48,11 @@ import java.util.Map;
 import java.util.function.Function;
 import java.util.function.Supplier;
 
-public class BCLChunkGenerator extends NoiseBasedChunkGenerator implements RestorableBiomeSource<BCLChunkGenerator>, InjectableSurfaceRules<BCLChunkGenerator>, EnforceableChunkGenerator<BCLChunkGenerator> {
+public class BCLChunkGenerator extends NoiseBasedChunkGenerator implements
+        RestorableBiomeSource<BCLChunkGenerator>,
+        InjectableSurfaceRules<BCLChunkGenerator>,
+        EnforceableChunkGenerator<BCLChunkGenerator>,
+        NoiseGeneratorSettingsProvider {
 
     public static final Codec<BCLChunkGenerator> CODEC = RecordCodecBuilder
             .create((RecordCodecBuilder.Instance<BCLChunkGenerator> builderInstance) -> {
@@ -336,10 +340,17 @@ public class BCLChunkGenerator extends NoiseBasedChunkGenerator implements Resto
             bs = referenceGenerator.getBiomeSource();
         }
 
+        Holder<NoiseGeneratorSettings> loadedSettings = null;
         if (loadedChunkGenerator instanceof NoiseGeneratorSettingsProvider noiseProvider) {
+            loadedSettings = noiseProvider.bclib_getNoiseGeneratorSettingHolders();
+        } else if (loadedChunkGenerator instanceof NoiseBasedChunkGenerator noiseGenerator) {
+            loadedSettings = noiseGenerator.generatorSettings();
+        }
+
+        if (loadedSettings != null) {
             referenceGenerator = new BCLChunkGenerator(
                     bs,
-                    noiseProvider.bclib_getNoiseGeneratorSettingHolders()
+                    loadedSettings
             );
             ((BCLChunkGenerator) referenceGenerator).knownDimensionKey = dimensionKey;
             logCompat(
@@ -369,6 +380,16 @@ public class BCLChunkGenerator extends NoiseBasedChunkGenerator implements Resto
                 dimensionRegistry,
                 referenceGenerator
         );
+    }
+
+    @Override
+    public NoiseGeneratorSettings bclib_getNoiseGeneratorSettings() {
+        return generatorSettings().value();
+    }
+
+    @Override
+    public Holder<NoiseGeneratorSettings> bclib_getNoiseGeneratorSettingHolders() {
+        return generatorSettings();
     }
 
     private static void logCompat(String message, Object... args) {

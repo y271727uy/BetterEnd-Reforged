@@ -1,11 +1,11 @@
 package org.betterx.bclib.client.gui.screens;
 
-import de.ambertation.wunderlib.ui.ColorHelper;
-import de.ambertation.wunderlib.ui.layout.components.HorizontalStack;
-import de.ambertation.wunderlib.ui.layout.components.LayoutComponent;
-import de.ambertation.wunderlib.ui.layout.components.VerticalStack;
-import de.ambertation.wunderlib.ui.layout.values.Size;
-import de.ambertation.wunderlib.ui.layout.values.Value;
+import org.betterx.bclib.util.ColorHelper;
+import org.betterx.bclib.client.gui.layout.components.HorizontalStack;
+import org.betterx.bclib.client.gui.layout.components.LayoutComponent;
+import org.betterx.bclib.client.gui.layout.components.VerticalStack;
+import org.betterx.bclib.client.gui.layout.values.Size;
+import org.betterx.bclib.client.gui.layout.values.Value;
 import org.betterx.bclib.BCLib;
 import org.betterx.bclib.config.Configs;
 import org.betterx.bclib.networking.VersionChecker;

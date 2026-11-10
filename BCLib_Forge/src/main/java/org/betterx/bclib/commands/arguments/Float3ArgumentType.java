@@ -1,6 +1,6 @@
 package org.betterx.bclib.commands.arguments;
 
-import de.ambertation.wunderlib.math.Float3;
+import org.betterx.bclib.math.Float3;
 
 import com.mojang.brigadier.StringReader;
 import com.mojang.brigadier.arguments.ArgumentType;

@@ -14,7 +14,6 @@ import java.util.Map;
 import org.jetbrains.annotations.ApiStatus;
 
 public abstract class BaseRegistry<T> {
-    private static final List<BaseRegistry<?>> REGISTRIES = Lists.newArrayList();
     private static final Map<String, List<Item>> MOD_BLOCK_ITEMS = Maps.newHashMap();
     private static final Map<String, List<Block>> MOD_BLOCKS = Maps.newHashMap();
     private static final Map<String, List<Item>> MOD_ITEMS = Maps.newHashMap();
@@ -22,7 +21,6 @@ public abstract class BaseRegistry<T> {
 
     protected BaseRegistry(PathConfig config) {
         this.config = config;
-        REGISTRIES.add(this);
     }
 
     public abstract T register(ResourceLocation objId, T obj);
@@ -32,9 +30,6 @@ public abstract class BaseRegistry<T> {
     public Item.Properties makeItemSettings() {
         Item.Properties properties = new Item.Properties();
         return properties;
-    }
-
-    private void registerInternal() {
     }
 
     public static Map<String, List<Item>> getRegisteredBlocks() {
@@ -74,6 +69,5 @@ public abstract class BaseRegistry<T> {
 
     @ApiStatus.Internal
     public static void register() {
-        REGISTRIES.forEach(BaseRegistry::registerInternal);
     }
 }

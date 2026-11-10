@@ -6,11 +6,10 @@ import org.betterx.bclib.api.v2.levelgen.biomes.BiomeAPI;
 import org.betterx.bclib.util.MHelper;
 import org.betterx.betterend.BetterEnd;
 import org.betterx.betterend.interfaces.BETargetChecker;
-import org.betterx.betterend.mixin.common.NoiseBasedChunkGeneratorAccessor;
 import org.betterx.betterend.mixin.common.NoiseChunkAccessor;
 import org.betterx.betterend.mixin.common.NoiseInterpolatorAccessor;
 import org.betterx.betterend.noise.OpenSimplexNoise;
-import org.betterx.worlds.together.biomesource.BiomeSourceWithConfig;
+import org.betterx.bclib.worlds.together.biomesource.BiomeSourceWithConfig;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
@@ -267,9 +266,8 @@ public class TerrainGenerator {
     public static void onServerLevelInit(ServerLevel level, LevelStem levelStem, long seed) {
         if (level.dimension() == Level.END) {
             final ChunkGenerator chunkGenerator = levelStem.generator();
-            if (chunkGenerator instanceof NoiseBasedChunkGenerator) {
-                Holder<NoiseGeneratorSettings> sHolder = ((NoiseBasedChunkGeneratorAccessor) chunkGenerator)
-                        .be_getSettings();
+            if (chunkGenerator instanceof NoiseBasedChunkGenerator noiseGenerator) {
+                Holder<NoiseGeneratorSettings> sHolder = noiseGenerator.generatorSettings();
                 BCLEndBiomeSourceConfig endConfig = resolveEndConfig(chunkGenerator.getBiomeSource());
                 if (endConfig != null) {
                     BETargetChecker.class

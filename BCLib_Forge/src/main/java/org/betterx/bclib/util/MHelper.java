@@ -1,6 +1,6 @@
 package org.betterx.bclib.util;
 
-import de.ambertation.wunderlib.math.Float3;
+import org.betterx.bclib.math.Float3;
 
 import net.minecraft.core.Vec3i;
 import net.minecraft.util.RandomSource;

@@ -7,8 +7,8 @@ import org.betterx.bclib.interfaces.tools.AddMineablePickaxe;
 import org.betterx.bclib.interfaces.tools.AddMineableShears;
 import org.betterx.bclib.interfaces.tools.AddMineableShovel;
 import org.betterx.bclib.interfaces.tools.AddMineableSword;
-import org.betterx.worlds.together.tag.v3.CommonItemTags;
-import org.betterx.worlds.together.tag.v3.ToolTags;
+import org.betterx.bclib.worlds.together.tag.v3.CommonItemTags;
+import org.betterx.bclib.worlds.together.tag.v3.ToolTags;
 
 import net.minecraft.advancements.critereon.EnchantmentPredicate;
 import net.minecraft.advancements.critereon.ItemPredicate;

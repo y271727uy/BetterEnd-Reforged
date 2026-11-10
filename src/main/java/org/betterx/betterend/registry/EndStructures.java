@@ -7,7 +7,7 @@ import org.betterx.betterend.config.Configs;
 import org.betterx.betterend.world.structures.features.*;
 import org.betterx.betterend.world.structures.piece.*;
 import org.betterx.betterend.world.structures.village.VillagePools;
-import org.betterx.worlds.together.tag.v3.TagManager;
+import org.betterx.bclib.worlds.together.tag.v3.TagManager;
 
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.Registries;

@@ -1,6 +1,6 @@
 package org.betterx.bclib.mixin.client;
 
-import org.betterx.worlds.together.worldPreset.client.WorldPresetsClient;
+import org.betterx.bclib.worlds.together.worldPreset.client.WorldPresetsClient;
 
 import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import net.minecraft.client.gui.screens.worldselection.PresetEditor;

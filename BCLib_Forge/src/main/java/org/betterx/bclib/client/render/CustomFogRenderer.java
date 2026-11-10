@@ -19,8 +19,11 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.material.FogType;
 
+import java.lang.ref.WeakReference;
+
 public class CustomFogRenderer {
     private static final MutableBlockPos LAST_POS = new MutableBlockPos(0, -100, 0);
+    private static WeakReference<Level> lastLevel = new WeakReference<>(null);
     private static final MutableBlockPos MUT_POS = new MutableBlockPos();
     private static final float[] FOG_DENSITY = new float[8];
     private static final int GRID_SIZE = 32;
@@ -137,11 +140,11 @@ public class CustomFogRenderer {
         float dy = (float) (y - y1) / GRID_SIZE;
         float dz = (float) (z - z1) / GRID_SIZE;
 
-        if (LAST_POS.getX() != x1 || LAST_POS.getY() != y1 || LAST_POS.getZ() != z1) {
+        boolean levelChanged = lastLevel.get() != level;
+        if (levelChanged || LAST_POS.getX() != x1 || LAST_POS.getY() != y1 || LAST_POS.getZ() != z1) {
             int x2 = x1 + GRID_SIZE;
             int y2 = y1 + GRID_SIZE;
             int z2 = z1 + GRID_SIZE;
-            LAST_POS.set(x1, y1, z1);
             FOG_DENSITY[0] = getFogDensityI(level, x1, y1, z1);
             FOG_DENSITY[1] = getFogDensityI(level, x2, y1, z1);
             FOG_DENSITY[2] = getFogDensityI(level, x1, y2, z1);
@@ -150,6 +153,10 @@ public class CustomFogRenderer {
             FOG_DENSITY[5] = getFogDensityI(level, x2, y1, z2);
             FOG_DENSITY[6] = getFogDensityI(level, x1, y2, z2);
             FOG_DENSITY[7] = getFogDensityI(level, x2, y2, z2);
+            LAST_POS.set(x1, y1, z1);
+            if (levelChanged) {
+                lastLevel = new WeakReference<>(level);
+            }
         }
 
         float a = Mth.lerp(dx, FOG_DENSITY[0], FOG_DENSITY[1]);

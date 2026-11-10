@@ -3,7 +3,7 @@ package org.betterx.bclib.integration.emi;
 import org.betterx.bclib.BCLib;
 import org.betterx.bclib.blocks.LeveledAnvilBlock;
 import org.betterx.bclib.interfaces.AlloyingRecipeWorkstation;
-import org.betterx.worlds.together.util.Logger;
+import org.betterx.bclib.worlds.together.util.Logger;
 
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.Container;

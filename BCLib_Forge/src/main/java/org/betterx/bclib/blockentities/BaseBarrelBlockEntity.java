@@ -109,45 +109,9 @@ public class BaseBarrelBlockEntity extends RandomizableContainerBlockEntity {
         if (!this.remove && !player.isSpectator()) {
             this.openersCounter.incrementOpeners(player, this.getLevel(), this.getBlockPos(), this.getBlockState());
         }
-//        if (!player.isSpectator()) {
-//            if (viewerCount < 0) {
-//                viewerCount = 0;
-//            }
-//
-//            ++viewerCount;
-//            BlockState blockState = this.getBlockState();
-//            if (!blockState.getValue(BarrelBlock.OPEN)) {
-//                playSound(blockState, SoundEvents.BARREL_OPEN);
-//                updateBlockState(blockState, true);
-//            }
-//
-//            if (level != null) {
-//                scheduleUpdate();
-//            }
-//        }
-    }
-
-    private void scheduleUpdate() {
-        level.scheduleTick(getBlockPos(), getBlockState().getBlock(), 5);
     }
 
     public void tick() {
-//        if (level != null) {
-//            viewerCount = ChestBlockEntity.getOpenCount(level, worldPosition);
-//            if (viewerCount > 0) {
-//                scheduleUpdate();
-//            } else {
-//                BlockState blockState = getBlockState();
-//                if (!(blockState.getBlock() instanceof BaseBarrelBlock)) {
-//                    setRemoved();
-//                    return;
-//                }
-//                if (blockState.getValue(BarrelBlock.OPEN)) {
-//                    playSound(blockState, SoundEvents.BARREL_CLOSE);
-//                    updateBlockState(blockState, false);
-//                }
-//            }
-//        }
     }
 
     @Override

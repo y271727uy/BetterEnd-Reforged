@@ -17,7 +17,7 @@ import org.betterx.bclib.items.tool.*;
 import org.betterx.bclib.networking.VersionChecker;
 import org.betterx.bclib.registry.BaseBlockEntities;
 import org.betterx.bclib.registry.FuelRegistry;
-import org.betterx.worlds.together.tag.v3.*;
+import org.betterx.bclib.worlds.together.tag.v3.*;
 
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.ItemBlockRenderTypes;

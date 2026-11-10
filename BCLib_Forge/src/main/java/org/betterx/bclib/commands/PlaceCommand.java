@@ -1,7 +1,7 @@
 package org.betterx.bclib.commands;
 
-import de.ambertation.wunderlib.math.Bounds;
-import de.ambertation.wunderlib.math.Float3;
+import org.betterx.bclib.math.Bounds;
+import org.betterx.bclib.math.Float3;
 import org.betterx.bclib.api.v2.levelgen.structures.StructureNBT;
 import org.betterx.bclib.commands.arguments.ConnectorArgument;
 import org.betterx.bclib.commands.arguments.Float3ArgumentType;

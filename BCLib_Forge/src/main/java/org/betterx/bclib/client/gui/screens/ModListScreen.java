@@ -1,15 +1,15 @@
 package org.betterx.bclib.client.gui.screens;
 
-import de.ambertation.wunderlib.ui.ColorHelper;
-import de.ambertation.wunderlib.ui.layout.components.HorizontalStack;
-import de.ambertation.wunderlib.ui.layout.components.LayoutComponent;
-import de.ambertation.wunderlib.ui.layout.components.Text;
-import de.ambertation.wunderlib.ui.layout.components.VerticalStack;
+import org.betterx.bclib.util.ColorHelper;
+import org.betterx.bclib.client.gui.layout.components.HorizontalStack;
+import org.betterx.bclib.client.gui.layout.components.LayoutComponent;
+import org.betterx.bclib.client.gui.layout.components.Text;
+import org.betterx.bclib.client.gui.layout.components.VerticalStack;
 import org.betterx.bclib.api.v2.dataexchange.handler.autosync.HelloClient;
 import org.betterx.bclib.util.Triple;
-import org.betterx.worlds.together.util.ModEnvironment;
-import org.betterx.worlds.together.util.ModUtil;
-import org.betterx.worlds.together.util.PathUtil;
+import org.betterx.bclib.worlds.together.util.ModEnvironment;
+import org.betterx.bclib.worlds.together.util.ModUtil;
+import org.betterx.bclib.worlds.together.util.PathUtil;
 
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.CommonComponents;
@@ -38,7 +38,7 @@ public class ModListScreen extends BCLibLayoutScreen {
             Screen parent,
             Component title,
             Component description,
-            Map<String, org.betterx.worlds.together.util.ModUtil.ModInfo> mods,
+            Map<String, org.betterx.bclib.worlds.together.util.ModUtil.ModInfo> mods,
             HelloClient.IServerModMap serverInfo
     ) {
         this(parent, title, description, CommonComponents.GUI_BACK, mods, serverInfo);

@@ -1,7 +1,7 @@
 package org.betterx.bclib.api.v3.levelgen.features.blockpredicates;
 
 import org.betterx.bclib.BCLib;
-import org.betterx.worlds.together.tag.v3.CommonBlockTags;
+import org.betterx.bclib.worlds.together.tag.v3.CommonBlockTags;
 
 import com.mojang.serialization.Codec;
 import net.minecraft.core.registries.BuiltInRegistries;

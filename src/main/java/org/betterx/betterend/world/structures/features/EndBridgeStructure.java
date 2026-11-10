@@ -1,6 +1,6 @@
 package org.betterx.betterend.world.structures.features;
 
-import org.betterx.worlds.together.tag.v3.CommonBiomeTags;
+import org.betterx.bclib.worlds.together.tag.v3.CommonBiomeTags;
 import org.betterx.betterend.registry.EndStructures;
 import org.betterx.betterend.world.structures.piece.EndBridgePiece;
 

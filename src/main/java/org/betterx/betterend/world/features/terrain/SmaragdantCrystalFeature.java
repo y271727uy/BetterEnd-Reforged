@@ -6,7 +6,7 @@ import org.betterx.bclib.util.MHelper;
 import org.betterx.betterend.blocks.BuddingSmaragdantCrystalBlock;
 import org.betterx.betterend.blocks.SmaragdantCrystalShardBlock;
 import org.betterx.betterend.registry.EndBlocks;
-import org.betterx.worlds.together.tag.v3.CommonBlockTags;
+import org.betterx.bclib.worlds.together.tag.v3.CommonBlockTags;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.BlockPos.MutableBlockPos;

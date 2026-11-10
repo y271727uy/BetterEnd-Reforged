@@ -1,14 +1,14 @@
 package org.betterx.bclib.client.gui.screens;
 
-import de.ambertation.wunderlib.ui.ColorHelper;
-import de.ambertation.wunderlib.ui.layout.components.*;
-import de.ambertation.wunderlib.ui.layout.values.Size;
+import org.betterx.bclib.util.ColorHelper;
+import org.betterx.bclib.client.gui.layout.components.*;
+import org.betterx.bclib.client.gui.layout.values.Size;
 import org.betterx.bclib.BCLib;
 import org.betterx.bclib.config.Configs;
 import org.betterx.bclib.networking.VersionChecker;
 import org.betterx.bclib.registry.PresetsRegistry;
-import org.betterx.worlds.together.WorldsTogether;
-import org.betterx.worlds.together.worldPreset.WorldPresets;
+import org.betterx.bclib.worlds.together.WorldsTogether;
+import org.betterx.bclib.worlds.together.worldPreset.WorldPresets;
 
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
