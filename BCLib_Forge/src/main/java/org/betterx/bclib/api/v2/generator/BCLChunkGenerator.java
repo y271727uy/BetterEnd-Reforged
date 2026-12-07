@@ -14,10 +14,9 @@ import org.betterx.bclib.worlds.together.biomesource.ReloadableBiomeSource;
 import org.betterx.bclib.worlds.together.chunkgenerator.EnforceableChunkGenerator;
 import org.betterx.bclib.worlds.together.chunkgenerator.InjectableSurfaceRules;
 import org.betterx.bclib.worlds.together.chunkgenerator.RestorableBiomeSource;
+import org.betterx.bclib.worlds.together.surfaceRules.SurfaceRuleUtil;
 import org.betterx.bclib.worlds.together.world.BiomeSourceWithNoiseRelatedSettings;
 
-import com.mojang.datafixers.DSL;
-import com.mojang.datafixers.types.templates.TypeTemplate;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.core.Holder;
@@ -42,11 +41,9 @@ import net.minecraft.world.level.levelgen.synth.NormalNoise;
 
 import com.google.common.base.Suppliers;
 
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
-import java.util.function.Supplier;
 
 public class BCLChunkGenerator extends NoiseBasedChunkGenerator implements
         RestorableBiomeSource<BCLChunkGenerator>,
@@ -77,6 +74,15 @@ public class BCLChunkGenerator extends NoiseBasedChunkGenerator implements
 
     public final BiomeSource initialBiomeSource;
     private ResourceKey<LevelStem> knownDimensionKey;
+    private volatile List<SurfaceRules.RuleSource> additionalSurfaceRules = List.of();
+    private volatile SurfaceRuleCache surfaceRuleCache;
+
+    private record SurfaceRuleCache(
+            SurfaceRules.RuleSource original,
+            List<SurfaceRules.RuleSource> additional,
+            SurfaceRules.RuleSource merged
+    ) {
+    }
 
     public BCLChunkGenerator(
             BiomeSource biomeSource,
@@ -209,7 +215,26 @@ public class BCLChunkGenerator extends NoiseBasedChunkGenerator implements
             TerraBlenderNoiseSettingsCompat.applyRegionType(generatorSettings(), dimensionKey, this.getBiomeSource());
         }
 
-        InjectableSurfaceRules.super.injectSurfaceRules(dimensionKey);
+        additionalSurfaceRules = SurfaceRuleUtil.getAdditionalSurfaceRules(dimensionKey, getBiomeSource());
+    }
+
+    public SurfaceRules.RuleSource surfaceRulesForGeneration(SurfaceRules.RuleSource original) {
+        List<SurfaceRules.RuleSource> additional = additionalSurfaceRules;
+        if (additional.isEmpty()) {
+            return original;
+        }
+        SurfaceRuleCache cached = surfaceRuleCache;
+        if (cached != null && cached.original() == original && cached.additional() == additional) {
+            return cached.merged();
+        }
+        SurfaceRules.RuleSource merged = SurfaceRuleUtil.mergeSurfaceRules(
+                knownDimensionKey, original, getBiomeSource(), additional
+        );
+        if (merged == null) {
+            merged = original;
+        }
+        surfaceRuleCache = new SurfaceRuleCache(original, additional, merged);
+        return merged;
     }
 
     public void mergeExternalBiomeSource(
@@ -425,15 +450,6 @@ public class BCLChunkGenerator extends NoiseBasedChunkGenerator implements
                 false,
                 true
         );
-    }
-
-    public static Map<String, Supplier<TypeTemplate>> addGeneratorDSL(Map<String, Supplier<TypeTemplate>> map) {
-        if (map.containsKey("minecraft:flat")) {
-            Map<String, Supplier<TypeTemplate>> nMap = new HashMap<>(map);
-            nMap.put("bclib:betterx", DSL::remainder);
-            return nMap;
-        }
-        return map;
     }
 
     private static NoiseRouter bclibNoNewCaves(

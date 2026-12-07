@@ -8,7 +8,6 @@ import org.betterx.bclib.api.v2.dataexchange.PacketSender;
 import org.betterx.bclib.client.gui.screens.ModListScreen;
 import org.betterx.bclib.client.gui.screens.ProgressScreen;
 import org.betterx.bclib.client.gui.screens.SyncFilesScreen;
-import org.betterx.bclib.client.gui.screens.WarnBCLibVersionMismatch;
 import org.betterx.bclib.config.Configs;
 import org.betterx.bclib.config.ServerConfig;
 import org.betterx.bclib.worlds.together.util.ModUtil;
@@ -84,22 +83,20 @@ public class HelloClient extends DataHandler.FromServer {
         //write BCLibVersion (=protocol version)
         buf.writeInt(ModUtil.convertModVersion(vbclib));
 
-        if (Configs.SERVER_CONFIG.isOfferingMods() || Configs.SERVER_CONFIG.isOfferingInfosForMods()) {
-            List<String> mods = DataExchangeAPI.registeredMods();
-            final List<String> inmods = mods;
-            if (Configs.SERVER_CONFIG.isOfferingAllMods() || Configs.SERVER_CONFIG.isOfferingInfosForMods()) {
-                mods = new ArrayList<>(inmods.size());
-                mods.addAll(inmods);
-                mods.addAll(ModUtil
-                        .getMods()
-                        .entrySet()
-                        .stream()
-                        .filter(entry -> entry.getValue().getEnvironment() != ModEnvironment.SERVER && !inmods.contains(
-                                entry.getKey()))
-                        .map(entry -> entry.getKey())
-                        .collect(Collectors.toList())
-                );
-            }
+        // The mod list is informational only (mod jars are never offered for download).
+        if (Configs.SERVER_CONFIG.isOfferingInfosForMods()) {
+            final List<String> inmods = DataExchangeAPI.registeredMods();
+            List<String> mods = new ArrayList<>(inmods.size());
+            mods.addAll(inmods);
+            mods.addAll(ModUtil
+                    .getMods()
+                    .entrySet()
+                    .stream()
+                    .filter(entry -> entry.getValue().getEnvironment() != ModEnvironment.SERVER && !inmods.contains(
+                            entry.getKey()))
+                    .map(entry -> entry.getKey())
+                    .collect(Collectors.toList())
+            );
 
             mods = mods
                     .stream()
@@ -125,8 +122,7 @@ public class HelloClient extends DataHandler.FromServer {
                 writeString(buf, modID);
                 buf.writeInt(ModUtil.convertModVersion(ver));
                 buf.writeInt(size);
-                final boolean canDownload = size > 0 && Configs.SERVER_CONFIG.isOfferingMods() && (Configs.SERVER_CONFIG.isOfferingAllMods() || inmods.contains(
-                        modID));
+                final boolean canDownload = false;
                 buf.writeBoolean(canDownload);
 
                 if (Configs.MAIN_CONFIG.verboseLogging())
@@ -353,23 +349,17 @@ public class HelloClient extends DataHandler.FromServer {
 
 
     @OnlyIn(Dist.CLIENT)
-    private void processModFileSync(final List<AutoSyncID> filesToRequest, final Set<String> mismatchingMods) {
+    private void processModFileSync(final Set<String> mismatchingMods) {
         for (Entry<String, OfferedModInfo> e : modVersion.entrySet()) {
             final String localVersion = ModUtil.convertModVersion(ModUtil.convertModVersion(ModUtil.getModVersion(e.getKey())));
             final OfferedModInfo serverInfo = e.getValue();
 
             ModInfo nfo = ModUtil.getModInfo(e.getKey());
             final boolean clientOnly = nfo != null && nfo.getEnvironment() == ModEnvironment.CLIENT;
-            final boolean requestMod = !clientOnly && !serverInfo.version.equals(localVersion) && serverInfo.size > 0 && serverInfo.canDownload;
 
             if (Configs.MAIN_CONFIG.verboseLogging())
                 BCLib.LOGGER.info("	- " + e.getKey() + " (client=" + localVersion + ", server=" + serverInfo.version + ", size=" + PathUtil.humanReadableFileSize(
-                        serverInfo.size) + (requestMod ? ", requesting" : "") + (serverInfo.canDownload
-                        ? ""
-                        : ", not offered") + (clientOnly ? ", client only" : "") + ")");
-            if (requestMod) {
-                filesToRequest.add(new AutoSyncID.ForModFileRequest(e.getKey(), serverInfo.version));
-            }
+                        serverInfo.size) + (clientOnly ? ", client only" : "") + ")");
             if (!serverInfo.version.equals(localVersion)) {
                 mismatchingMods.add(e.getKey());
             }
@@ -395,7 +385,8 @@ public class HelloClient extends DataHandler.FromServer {
         BCLib.LOGGER.info("Received Hello from Server. (client=" + localBclibVersion + ", server=" + bclibVersion + ")");
 
         if (ModUtil.convertModVersion(localBclibVersion) != ModUtil.convertModVersion(bclibVersion)) {
-            showBCLibError(client);
+            // Different BCLib versions may not agree on the sync format, so skip syncing entirely.
+            BCLib.LOGGER.warning("BCLib differs on client and server, skipping Auto-Sync.");
             return;
         }
 
@@ -404,7 +395,7 @@ public class HelloClient extends DataHandler.FromServer {
         final Set<String> mismatchingMods = new HashSet<>(2);
 
 
-        processModFileSync(filesToRequest, mismatchingMods);
+        processModFileSync(mismatchingMods);
         processSingleFileSync(filesToRequest);
         processAutoSyncFolder(filesToRequest, filesToRemove);
 
@@ -412,7 +403,7 @@ public class HelloClient extends DataHandler.FromServer {
         //Both client and server need to know about the folder you want to sync
         //Files can only get placed within that folder
 
-        if ((filesToRequest.size() > 0 || filesToRemove.size() > 0) && (Configs.CLIENT_CONFIG.isAcceptingMods() || Configs.CLIENT_CONFIG.isAcceptingConfigs() || Configs.CLIENT_CONFIG.isAcceptingFiles())) {
+        if ((filesToRequest.size() > 0 || filesToRemove.size() > 0) && (Configs.CLIENT_CONFIG.isAcceptingConfigs() || Configs.CLIENT_CONFIG.isAcceptingFiles())) {
             showSyncFilesScreen(client, filesToRequest, filesToRemove);
             return;
         } else if (serverPublishedModInfo && mismatchingMods.size() > 0 && Configs.CLIENT_CONFIG.isShowingModInfo()) {
@@ -429,21 +420,6 @@ public class HelloClient extends DataHandler.FromServer {
     }
 
     @OnlyIn(Dist.CLIENT)
-    protected void showBCLibError(Minecraft client) {
-        BCLib.LOGGER.error("BCLib differs on client and server.");
-        client.setScreen(new WarnBCLibVersionMismatch((download) -> {
-            if (download) {
-                requestBCLibDownload();
-
-                this.onCloseSyncFilesScreen();
-            } else {
-                Minecraft.getInstance()
-                         .setScreen(null);
-            }
-        }));
-    }
-
-    @OnlyIn(Dist.CLIENT)
     protected void showSyncFilesScreen(
             Minecraft client,
             List<AutoSyncID> files,
@@ -452,13 +428,10 @@ public class HelloClient extends DataHandler.FromServer {
         int configFiles = 0;
         int singleFiles = 0;
         int folderFiles = 0;
-        int modFiles = 0;
 
         for (AutoSyncID aid : files) {
             if (aid.isConfigFile()) {
                 configFiles++;
-            } else if (aid instanceof AutoSyncID.ForModFileRequest) {
-                modFiles++;
             } else if (aid instanceof AutoSyncID.ForDirectFileRequest) {
                 folderFiles++;
             } else {
@@ -467,23 +440,17 @@ public class HelloClient extends DataHandler.FromServer {
         }
 
         client.setScreen(new SyncFilesScreen(
-                modFiles,
                 configFiles,
                 singleFiles,
                 folderFiles,
                 filesToRemove.size(),
-                modVersion,
-                (downloadMods, downloadConfigs, downloadFiles, removeFiles) -> {
-                    if (downloadMods || downloadConfigs || downloadFiles) {
+                (downloadConfigs, downloadFiles, removeFiles) -> {
+                    if (downloadConfigs || downloadFiles) {
                         BCLib.LOGGER.info("Updating local Files:");
-                        List<AutoSyncID.WithContentOverride> localChanges = new ArrayList<>(
-                                files.toArray().length);
                         List<AutoSyncID> requestFiles = new ArrayList<>(files.toArray().length);
 
                         files.forEach(aid -> {
                             if (aid.isConfigFile() && downloadConfigs) {
-                                processOfferedFile(requestFiles, aid);
-                            } else if (aid instanceof AutoSyncID.ForModFileRequest && downloadMods) {
                                 processOfferedFile(requestFiles, aid);
                             } else if (downloadFiles) {
                                 processOfferedFile(requestFiles, aid);
@@ -520,11 +487,6 @@ public class HelloClient extends DataHandler.FromServer {
             requestFiles.add(aid);
             BCLib.LOGGER.info("	- " + aid + " (requesting)");
         }
-    }
-
-    private void requestBCLibDownload() {
-        BCLib.LOGGER.warning("Starting download of BCLib");
-        requestFileDownloads(List.of(new AutoSyncID.ForModFileRequest(BCLib.MOD_ID, bclibVersion)));
     }
 
     @OnlyIn(Dist.CLIENT)

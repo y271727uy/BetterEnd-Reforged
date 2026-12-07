@@ -1,9 +1,14 @@
 package org.betterx.betterend.world.generator;
 
 import org.betterx.betterend.config.Configs;
+import org.betterx.bclib.api.v2.generator.BCLChunkGenerator;
+import org.betterx.bclib.api.v2.generator.BCLibEndBiomeSource;
+import org.betterx.bclib.worlds.together.biomesource.BlueprintBiomeSourceCompat;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.Mth;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.Level;
 
 public class GeneratorOptions {
     private static int biomeSizeCaves;
@@ -23,7 +28,6 @@ public class GeneratorOptions {
     private static boolean replacePortal;
     private static boolean replacePillars;
     private static int islandDistChunk;
-    private static boolean directSpikeHeight;
     private static int circleRadius = 1000;
     private static int circleRadiusSqr;
     private static boolean blockLionfishAPI;
@@ -147,13 +151,9 @@ public class GeneratorOptions {
         return islandDistChunk;
     }
 
-    public static void setDirectSpikeHeight() {
-        directSpikeHeight = true;
-    }
-
-    public static boolean isDirectSpikeHeight() {
-        boolean height = directSpikeHeight;
-        directSpikeHeight = false;
-        return height;
+    public static boolean isBetterXEnd(ServerLevel level) {
+        return level.dimension().equals(Level.END)
+                && level.getChunkSource().getGenerator() instanceof BCLChunkGenerator generator
+                && BlueprintBiomeSourceCompat.unwrapOriginalSource(generator.getBiomeSource()) instanceof BCLibEndBiomeSource;
     }
 }

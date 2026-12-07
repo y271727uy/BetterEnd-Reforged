@@ -1,6 +1,7 @@
 package org.betterx.bclib.mixin.common;
 
 import org.betterx.bclib.api.v3.levelgen.features.FeatureConfigAPI;
+import org.betterx.bclib.interfaces.PlacedFeatureConfigIdCache;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.RandomSource;
@@ -9,12 +10,26 @@ import net.minecraft.world.level.chunk.ChunkGenerator;
 import net.minecraft.world.level.levelgen.placement.PlacedFeature;
 
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Mixin(PlacedFeature.class)
-public class PlacedFeatureMixin {
+public class PlacedFeatureMixin implements PlacedFeatureConfigIdCache {
+    @Unique
+    private volatile Object bclib_configId;
+
+    @Override
+    public Object bclib_getConfigId() {
+        return bclib_configId;
+    }
+
+    @Override
+    public void bclib_setConfigId(Object id) {
+        bclib_configId = id;
+    }
+
     @Inject(method = "place", at = @At("HEAD"), cancellable = true)
     private void bclib_skipDisabledFeature(
             WorldGenLevel level,

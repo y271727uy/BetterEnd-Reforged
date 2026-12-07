@@ -36,6 +36,11 @@ public class DataHandlerDescriptor {
     }
 
     public final boolean sendOnJoin;
+    /**
+     * @deprecated No longer has any effect. No handler ever used it, so the hook that sent
+     * handlers before the player entered the world was removed. Use {@link #sendOnJoin}.
+     */
+    @Deprecated
     public final boolean sendBeforeEnter;
     @NotNull
     public final ResourceLocation IDENTIFIER;

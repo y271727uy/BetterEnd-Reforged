@@ -5,15 +5,12 @@ import org.betterx.bclib.api.v2.levelgen.surface.SurfaceRuleBuilder;
 import org.betterx.bclib.api.v3.levelgen.features.BCLFeature;
 import org.betterx.bclib.api.v3.levelgen.features.FeatureConfigAPI;
 import org.betterx.bclib.entity.BCLEntityWrapper;
-import org.betterx.bclib.mixin.common.BiomeGenerationSettingsAccessor;
-import org.betterx.bclib.util.CollectionsUtil;
 import org.betterx.bclib.util.Pair;
 import org.betterx.bclib.util.ColorUtil;
 import org.betterx.bclib.worlds.together.surfaceRules.SurfaceRuleRegistry;
 import org.betterx.bclib.worlds.together.tag.v3.TagManager;
 
 import net.minecraft.core.Holder;
-import net.minecraft.core.HolderSet;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.data.worldgen.BiomeDefaultFeatures;
@@ -864,22 +861,6 @@ public class BCLBiomeBuilder {
     }
 
 
-    private static BiomeGenerationSettings fixGenerationSettings(BiomeGenerationSettings settings) {
-        //Fabric Biome Modification API can not handle an empty carver map, thus we will create one with
-        //an empty HolderSet for every possible step:
-        //https://github.com/FabricMC/fabric/issues/2079
-        //TODO: Remove, once fabric gets fixed
-        if (settings instanceof BiomeGenerationSettingsAccessor acc) {
-            Map<GenerationStep.Carving, HolderSet<ConfiguredWorldCarver<?>>> carvers = CollectionsUtil.getMutable(acc.bclib_getCarvers());
-            for (GenerationStep.Carving step : GenerationStep.Carving.values()) {
-                carvers.computeIfAbsent(step, __ -> HolderSet.direct(Lists.newArrayList()));
-            }
-            acc.bclib_setCarvers(carvers);
-        }
-        return settings;
-    }
-
-
     /**
      * Get or create {@link BiomeSpecialEffects.Builder} for biome visual effects.
      * For internal usage only.
@@ -980,7 +961,7 @@ public class BCLBiomeBuilder {
                     BiomeGenerationSettings.Builder genBuilder = getGeneration(ctx);
                     featureSupliers.forEach(s -> s.accept(genBuilder));
                     carvers.forEach(entry -> genBuilder.addCarver(entry.first, entry.second));
-                    return builder.generationSettings(fixGenerationSettings(genBuilder.build())).build();
+                    return builder.generationSettings(genBuilder.build()).build();
                 }
         );
 

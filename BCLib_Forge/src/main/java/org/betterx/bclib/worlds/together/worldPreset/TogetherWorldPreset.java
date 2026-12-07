@@ -124,11 +124,6 @@ public class TogetherWorldPreset extends WorldPreset {
         writeWorldPresetSettings(wrapper);
     }
 
-    public static void writeWorldPresetSettingsDirect(Map<ResourceKey<LevelStem>, ChunkGenerator> settings) {
-        DimensionsWrapper wrapper = new DimensionsWrapper(settings);
-        writeWorldPresetSettings(wrapper);
-    }
-
     private static void writeWorldPresetSettings(DimensionsWrapper wrapper) {
         final RegistryOps<Tag> registryOps = RegistryOps.create(
                 NbtOps.INSTANCE,

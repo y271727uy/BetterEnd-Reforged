@@ -77,14 +77,6 @@ public class ServerConfig extends NamedPathConfig {
         return get(OFFER_FILES) /*&& isAllowingAutoSync()*/;
     }
 
-    public boolean isOfferingMods() {
-        return get(OFFER_MODS) /*&& isAllowingAutoSync()*/;
-    }
-
-    public boolean isOfferingAllMods() {
-        return get(OFFER_ALL_MODS) /*&& isAllowingAutoSync()*/;
-    }
-
     public boolean isOfferingInfosForMods() {
         return get(SEND_ALL_MOD_INFO) /*&& isAllowingAutoSync()*/;
     }

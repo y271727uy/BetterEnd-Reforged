@@ -2,10 +2,6 @@ package org.betterx.betterend.blocks;
 
 import org.betterx.bclib.behaviours.interfaces.BehaviourStone;
 import org.betterx.bclib.blocks.BaseBlockNotFull;
-import org.betterx.bclib.client.models.BasePatterns;
-import org.betterx.bclib.client.models.ModelsHelper;
-import org.betterx.bclib.client.models.ModelsHelper.MultiPartBuilder;
-import org.betterx.bclib.client.models.PatternsHelper;
 import org.betterx.bclib.client.render.BCLRenderLayer;
 import org.betterx.bclib.interfaces.PostInitable;
 import org.betterx.bclib.interfaces.RenderLayerProvider;
@@ -13,17 +9,11 @@ import org.betterx.bclib.util.BlocksHelper;
 import org.betterx.bclib.util.JsonFactory;
 import org.betterx.betterend.BetterEnd;
 import org.betterx.betterend.blocks.basis.PottableLeavesBlock;
-import org.betterx.betterend.client.models.Patterns;
 import org.betterx.betterend.config.Configs;
 import org.betterx.betterend.interfaces.PottablePlant;
 import org.betterx.betterend.interfaces.PottableTerrain;
 import org.betterx.betterend.registry.EndBlocks;
 
-import com.mojang.math.Transformation;
-import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.block.model.BlockModel;
-import net.minecraft.client.resources.model.ModelResourceLocation;
-import net.minecraft.client.resources.model.UnbakedModel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -49,8 +39,6 @@ import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.api.distmarker.OnlyIn;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraftforge.fml.loading.FMLPaths;
 
@@ -59,7 +47,6 @@ import com.google.common.collect.Maps;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
-import org.joml.Vector3f;
 
 import java.io.File;
 import java.io.InputStream;
@@ -69,7 +56,6 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 
 public class FlowerPotBlock extends BaseBlockNotFull implements RenderLayerProvider, PostInitable {
     private static final IntegerProperty PLANT_ID = EndBlockProperties.PLANT_ID;
@@ -516,151 +502,6 @@ public class FlowerPotBlock extends BaseBlockNotFull implements RenderLayerProvi
             }
         }
         return InteractionResult.PASS;
-    }
-
-    @Override
-    @OnlyIn(Dist.CLIENT)
-    public BlockModel getItemModel(ResourceLocation blockId) {
-        Optional<String> pattern = PatternsHelper.createJson(Patterns.BLOCK_FLOWER_POT, blockId);
-        return ModelsHelper.fromPattern(pattern);
-    }
-
-    @Override
-    @OnlyIn(Dist.CLIENT)
-    public UnbakedModel getModelVariant(
-            ResourceLocation stateId,
-            BlockState blockState,
-            Map<ResourceLocation, UnbakedModel> modelCache
-    ) {
-        ensureInitialized();
-        MultiPartBuilder model = MultiPartBuilder.create(stateDefinition);
-        model.part(new ModelResourceLocation(stateId.getNamespace(), stateId.getPath(), "inventory")).add();
-        Transformation offset = new Transformation(new Vector3f(0, 7.5F / 16F, 0), null, null, null);
-
-        for (int i = 0; i < plants.length; i++) {
-            if (plants[i] == null) {
-                continue;
-            }
-
-            final int compareID = i + 1;
-            ResourceLocation modelPath = BuiltInRegistries.BLOCK.getKey(plants[i]);
-            ResourceLocation objSource = new ResourceLocation(
-                    modelPath.getNamespace(),
-                    "models/block/" + modelPath.getPath() + "_potted.json"
-            );
-
-            if (Minecraft.getInstance().getResourceManager().getResource(objSource).isPresent()) {
-                objSource = new ResourceLocation(modelPath.getNamespace(), "block/" + modelPath.getPath() + "_potted");
-                model.part(objSource)
-                     .setTransformation(offset)
-                     .setCondition(state -> state.getValue(PLANT_ID) == compareID)
-                     .add();
-                continue;
-            } else if (plants[i] instanceof SaplingBlock) {
-                ResourceLocation loc = BuiltInRegistries.BLOCK.getKey(plants[i]);
-                modelPath = new ResourceLocation(loc.getNamespace(), "block/" + loc.getPath() + "_potted");
-                Map<String, String> textures = Maps.newHashMap();
-                textures.put("%modid%", loc.getNamespace());
-                textures.put("%texture%", loc.getPath());
-                Optional<String> pattern = Patterns.createJson(BasePatterns.BLOCK_CROSS, textures);
-                UnbakedModel unbakedModel = ModelsHelper.fromPattern(pattern);
-                modelCache.put(modelPath, unbakedModel);
-                model.part(modelPath)
-                     .setTransformation(offset)
-                     .setCondition(state -> state.getValue(PLANT_ID) == compareID)
-                     .add();
-                continue;
-            } else if (plants[i] instanceof PottableLeavesBlock) {
-                ResourceLocation loc = BuiltInRegistries.BLOCK.getKey(plants[i]);
-                modelPath = new ResourceLocation(loc.getNamespace(), "block/" + loc.getPath() + "_potted");
-                Map<String, String> textures = Maps.newHashMap();
-                textures.put("%leaves%", loc.getPath().contains("lucernia") ? loc.getPath() + "_1" : loc.getPath());
-                textures.put("%stem%", loc.getPath().replace("_leaves", "_log_side"));
-                Optional<String> pattern = Patterns.createJson(Patterns.BLOCK_POTTED_LEAVES, textures);
-                UnbakedModel unbakedModel = ModelsHelper.fromPattern(pattern);
-                modelCache.put(modelPath, unbakedModel);
-                model.part(modelPath)
-                     .setTransformation(offset)
-                     .setCondition(state -> state.getValue(PLANT_ID) == compareID)
-                     .add();
-                continue;
-            }
-
-            objSource = new ResourceLocation(modelPath.getNamespace(), "blockstates/" + modelPath.getPath() + ".json");
-            JsonObject obj = JsonFactory.getJsonObject(objSource);
-            if (obj != null) {
-                JsonElement variants = obj.get("variants");
-                JsonElement list = null;
-                String path = null;
-
-                if (variants == null) {
-                    continue;
-                }
-
-                if (variants.isJsonArray()) {
-                    list = variants.getAsJsonArray().get(0);
-                } else if (variants.isJsonObject()) {
-                    list = variants.getAsJsonObject().get(((PottablePlant) plants[i]).getPottedState());
-                }
-
-                if (list == null) {
-                    BetterEnd.LOGGER.warning("Incorrect json for pot plant " + objSource + ", no matching variants");
-                    continue;
-                }
-
-                if (list.isJsonArray()) {
-                    path = list.getAsJsonArray().get(0).getAsJsonObject().get("model").getAsString();
-                } else {
-                    path = list.getAsJsonObject().get("model").getAsString();
-                }
-
-                if (path == null) {
-                    BetterEnd.LOGGER.warning("Incorrect json for pot plant " + objSource + ", no matching variants");
-                    continue;
-                }
-
-                model.part(new ResourceLocation(path))
-                     .setTransformation(offset)
-                     .setCondition(state -> state.getValue(PLANT_ID) == compareID)
-                     .add();
-            } else {
-                ResourceLocation loc = BuiltInRegistries.BLOCK.getKey(plants[i]);
-                modelPath = new ResourceLocation(loc.getNamespace(), "block/" + loc.getPath() + "_potted");
-                Map<String, String> textures = Maps.newHashMap();
-                textures.put("%modid%", loc.getNamespace());
-                textures.put("%texture%", loc.getPath());
-                Optional<String> pattern = Patterns.createJson(BasePatterns.BLOCK_CROSS, textures);
-                UnbakedModel unbakedModel = ModelsHelper.fromPattern(pattern);
-                modelCache.put(modelPath, unbakedModel);
-                model.part(modelPath)
-                     .setTransformation(offset)
-                     .setCondition(state -> state.getValue(PLANT_ID) == compareID)
-                     .add();
-            }
-        }
-
-        for (int i = 0; i < soils.length; i++) {
-            if (soils[i] == null) {
-                continue;
-            }
-
-            ResourceLocation soilLoc = BetterEnd.makeID("flower_pot_soil_" + i);
-            if (!modelCache.containsKey(soilLoc)) {
-                String texture = BuiltInRegistries.BLOCK.getKey(soils[i]).getPath() + "_top";
-                if (texture.contains("rutiscus")) {
-                    texture += "_1";
-                }
-                Optional<String> pattern = Patterns.createJson(Patterns.BLOCK_FLOWER_POT_SOIL, texture);
-                UnbakedModel soil = ModelsHelper.fromPattern(pattern);
-                modelCache.put(soilLoc, soil);
-            }
-            final int compareID = i + 1;
-            model.part(soilLoc).setCondition(state -> state.getValue(SOIL_ID) == compareID).add();
-        }
-
-        UnbakedModel result = model.build();
-        modelCache.put(stateId, result);
-        return result;
     }
 
     @Override

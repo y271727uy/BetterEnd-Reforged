@@ -2,14 +2,11 @@ package org.betterx.betterend.blocks;
 
 import org.betterx.bclib.behaviours.BehaviourBuilders;
 import org.betterx.bclib.behaviours.interfaces.BehaviourWood;
-import org.betterx.bclib.client.models.ModelsHelper;
 import org.betterx.bclib.client.render.BCLRenderLayer;
 import org.betterx.bclib.interfaces.BlockModelProvider;
 import org.betterx.bclib.interfaces.RenderLayerProvider;
 import org.betterx.betterend.blocks.basis.EndLanternBlock;
-import org.betterx.betterend.client.models.Patterns;
 
-import net.minecraft.client.renderer.block.model.BlockModel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.BlockGetter;
@@ -19,15 +16,6 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.MapColor;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
-
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.api.distmarker.OnlyIn;
-
-import com.google.common.collect.Maps;
-
-import java.util.Map;
-import java.util.Optional;
-import org.jetbrains.annotations.Nullable;
 
 public class BulbVineLanternBlock extends EndLanternBlock implements RenderLayerProvider, BlockModelProvider, BehaviourWood {
     private static final VoxelShape SHAPE_CEIL = Block.box(4, 4, 4, 12, 16, 12);
@@ -54,21 +42,6 @@ public class BulbVineLanternBlock extends EndLanternBlock implements RenderLayer
     @Override
     public BCLRenderLayer getRenderLayer() {
         return BCLRenderLayer.CUTOUT;
-    }
-
-    @Override
-    @OnlyIn(Dist.CLIENT)
-    public @Nullable BlockModel getBlockModel(ResourceLocation resourceLocation, BlockState blockState) {
-        Map<String, String> textures = Maps.newHashMap();
-        textures.put("%glow%", getGlowTexture());
-        textures.put("%metal%", getMetalTexture(resourceLocation));
-        Optional<String> pattern = blockState.getValue(IS_FLOOR)
-                ? Patterns.createJson(
-                Patterns.BLOCK_BULB_LANTERN_FLOOR,
-                textures
-        )
-                : Patterns.createJson(Patterns.BLOCK_BULB_LANTERN_CEIL, textures);
-        return ModelsHelper.fromPattern(pattern);
     }
 
     protected String getMetalTexture(ResourceLocation blockId) {

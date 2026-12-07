@@ -1,7 +1,5 @@
 package org.betterx.bclib.api.v2;
 
-import org.betterx.bclib.api.v2.datafixer.DataFixerAPI;
-
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
@@ -29,8 +27,7 @@ public class LifeCycleAPI {
 
     /**
      * Register a callback that is called before a level is loaded or created,
-     * but after the {@link org.betterx.bclib.worlds.together.world.WorldConfig} was initialized and patches from
-     * the {@link DataFixerAPI} were applied.
+     * after {@link org.betterx.bclib.worlds.together.world.WorldConfig} is initialized.
      *
      * @param call The callback Method
      */

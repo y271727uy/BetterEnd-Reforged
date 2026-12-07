@@ -1,0 +1,9 @@
+{
+  "replace": false,
+  "values": [
+    "#forge:storage_blocks/thallasium",
+    "#forge:storage_blocks/terminite",
+    "#forge:storage_blocks/aeternium",
+    "#forge:storage_blocks/amber"
+  ]
+}

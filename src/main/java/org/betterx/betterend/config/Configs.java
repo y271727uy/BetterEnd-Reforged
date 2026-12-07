@@ -12,6 +12,8 @@ import net.minecraft.resources.ResourceLocation;
 
 import java.lang.reflect.Field;
 import java.lang.reflect.Modifier;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 
 public class Configs {
     public static final PathConfig ENTITY_CONFIG = new PathConfig(BetterEnd.MOD_ID, "entities");
@@ -42,12 +44,28 @@ public class Configs {
         }
     }
 
+    // Both checks run for every structure start / feature placement on worldgen threads.
+    // The values are only read from disk at startup, so cache them per id.
+    private static final Map<ResourceLocation, Boolean> STRUCTURE_ENABLED = new ConcurrentHashMap<>();
+    private static final Map<ResourceLocation, Boolean> FEATURE_ENABLED = new ConcurrentHashMap<>();
+
     public static boolean isStructureEnabled(ResourceLocation id) {
-        return !BetterEnd.MOD_ID.equals(id.getNamespace()) || STRUCTURE_CONFIG.getBooleanRoot(id.getPath(), true);
+        return !BetterEnd.MOD_ID.equals(id.getNamespace()) || readCached(STRUCTURE_ENABLED, STRUCTURE_CONFIG, id);
     }
 
     public static boolean isFeatureEnabled(ResourceLocation id) {
-        return !BetterEnd.MOD_ID.equals(id.getNamespace()) || FEATURE_CONFIG.getBooleanRoot(id.getPath(), true);
+        return !BetterEnd.MOD_ID.equals(id.getNamespace()) || readCached(FEATURE_ENABLED, FEATURE_CONFIG, id);
+    }
+
+    private static boolean readCached(Map<ResourceLocation, Boolean> cache, PathConfig config, ResourceLocation id) {
+        Boolean cached = cache.get(id);
+        if (cached != null) {
+            return cached;
+        }
+        // A miss may register a new entry in the config's (non thread-safe) backing map.
+        synchronized (config) {
+            return cache.computeIfAbsent(id, key -> config.getBooleanRoot(key.getPath(), true));
+        }
     }
 
     public static void registerFeatureConfigEntries(Class<?>... sources) {

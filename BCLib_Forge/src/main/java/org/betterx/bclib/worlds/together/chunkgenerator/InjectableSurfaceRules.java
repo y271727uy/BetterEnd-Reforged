@@ -1,11 +1,8 @@
 package org.betterx.bclib.worlds.together.chunkgenerator;
 
-import org.betterx.bclib.worlds.together.surfaceRules.SurfaceRuleUtil;
-
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.level.chunk.ChunkGenerator;
 import net.minecraft.world.level.dimension.LevelStem;
-import net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator;
 
 public interface InjectableSurfaceRules<G extends ChunkGenerator> {
     /**
@@ -13,9 +10,5 @@ public interface InjectableSurfaceRules<G extends ChunkGenerator> {
      *
      * @param dimensionKey The Dimension for which this injection is performed
      */
-    default void injectSurfaceRules(ResourceKey<LevelStem> dimensionKey) {
-        if (this instanceof NoiseBasedChunkGenerator nbc) {
-            SurfaceRuleUtil.injectSurfaceRules(dimensionKey, nbc.generatorSettings().value(), nbc.getBiomeSource());
-        }
-    }
+    void injectSurfaceRules(ResourceKey<LevelStem> dimensionKey);
 }

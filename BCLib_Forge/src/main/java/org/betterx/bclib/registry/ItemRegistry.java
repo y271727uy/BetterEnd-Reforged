@@ -7,7 +7,6 @@ import org.betterx.bclib.items.BaseDiscItem;
 import org.betterx.bclib.items.BaseDrinkItem;
 import org.betterx.bclib.items.BaseSpawnEggItem;
 import org.betterx.bclib.items.ModelProviderItem;
-import org.betterx.bclib.models.RecordItemModelProvider;
 import org.betterx.bclib.recipes.SmithingTemplates;
 import org.betterx.bclib.worlds.together.tag.v3.TagManager;
 
@@ -35,7 +34,6 @@ public class ItemRegistry extends BaseRegistry<Item> {
     public Item registerDisc(ResourceLocation itemId, int power, SoundEvent sound, int lengthInSeconds) {
         RecordItem item = BaseDiscItem.create(power, sound, BehaviourBuilders.createDisc(), lengthInSeconds);
         if (item != null) {
-            RecordItemModelProvider.add(item);
             if (!config.getBoolean("musicDiscs", itemId.getPath(), true)) {
                 return item;
             }

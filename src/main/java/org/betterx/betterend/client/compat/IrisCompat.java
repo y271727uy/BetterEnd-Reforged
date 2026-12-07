@@ -2,11 +2,17 @@ package org.betterx.betterend.client.compat;
 
 import net.minecraftforge.fml.ModList;
 
-import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
+import java.util.function.BooleanSupplier;
 
 public final class IrisCompat {
     private static final boolean IRIS_LOADED = ModList.get().isLoaded("oculus") || ModList.get().isLoaded("iris");
+
+    /**
+     * Resolved on first use, then reused every frame. Looking the API up by reflection each frame
+     * (and throwing when a class is missing) was a measurable per-frame cost with shaders installed.
+     */
+    private static BooleanSupplier packInUseCheck;
 
     private IrisCompat() {
     }
@@ -19,22 +25,40 @@ public final class IrisCompat {
         if (!IRIS_LOADED) {
             return false;
         }
+        BooleanSupplier check = packInUseCheck;
+        if (check == null) {
+            check = resolvePackInUseCheck();
+            packInUseCheck = check;
+        }
+        return check.getAsBoolean();
+    }
 
+    private static BooleanSupplier resolvePackInUseCheck() {
         try {
             Class<?> apiClass = Class.forName("net.irisshaders.iris.api.v0.IrisApi");
             Object api = apiClass.getMethod("getInstance").invoke(null);
-            Method packInUseMethod = apiClass.getMethod("isShaderPackInUse");
-            return (boolean) packInUseMethod.invoke(api);
-        } catch (ClassNotFoundException | NoSuchMethodException | IllegalAccessException | InvocationTargetException ignored) {
+            Method packInUse = apiClass.getMethod("isShaderPackInUse");
+            packInUse.invoke(api); // fall through to the next variant if this one does not work
+            return () -> invokeBoolean(packInUse, api);
+        } catch (ReflectiveOperationException | LinkageError ignored) {
         }
 
         try {
             Class<?> irisClass = Class.forName("net.irisshaders.iris.Iris");
-            Method quickCheckMethod = irisClass.getMethod("isPackInUseQuick");
-            return (boolean) quickCheckMethod.invoke(null);
-        } catch (ClassNotFoundException | NoSuchMethodException | IllegalAccessException | InvocationTargetException ignored) {
+            Method quickCheck = irisClass.getMethod("isPackInUseQuick");
+            quickCheck.invoke(null);
+            return () -> invokeBoolean(quickCheck, null);
+        } catch (ReflectiveOperationException | LinkageError ignored) {
         }
 
-        return false;
+        return () -> false;
+    }
+
+    private static boolean invokeBoolean(Method method, Object target) {
+        try {
+            return (boolean) method.invoke(target);
+        } catch (ReflectiveOperationException e) {
+            return false;
+        }
     }
 }

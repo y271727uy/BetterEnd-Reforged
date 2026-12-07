@@ -11,25 +11,6 @@ public class ClientConfig extends NamedPathConfig {
             "didShowWelcome",
             "version"
     );
-    public static final ConfigToken<Boolean> CHECK_VERSIONS = ConfigToken.Boolean(
-            true,
-            "check",
-            "version"
-    );
-    @ConfigUI(leftPadding = 8)
-    public static final ConfigToken<Boolean> SHOW_UPDATE_INFO = ConfigToken.Boolean(
-            true,
-            "showUpdateInfo",
-            "ui"
-    );
-
-    @ConfigUI(leftPadding = 8)
-    public static final ConfigToken<Boolean> PREFER_MODRINTH_FOR_UPDATES = ConfigToken.Boolean(
-            false,
-            "useModrinthForUpdates",
-            "ui"
-    );
-
     @ConfigUI(hide = true)
     public static final ConfigToken<Boolean> FORCE_BETTERX_PRESET = ConfigToken.Boolean(
             true,
@@ -71,7 +52,7 @@ public class ClientConfig extends NamedPathConfig {
             (config) -> config.get(
                     ENABLED)
     );
-    @ConfigUI(leftPadding = 8)
+    @ConfigUI(hide = true)
     public static final DependendConfigToken<Boolean> ACCEPT_MODS = DependendConfigToken.Boolean(
             true,
             "acceptMods",
@@ -135,10 +116,6 @@ public class ClientConfig extends NamedPathConfig {
         return get(ENABLED);
     }
 
-    public boolean isAcceptingMods() {
-        return get(ACCEPT_MODS) /*&& isAllowingAutoSync()*/;
-    }
-
     public boolean isAcceptingConfigs() {
         return get(ACCEPT_CONFIGS) /*&& isAllowingAutoSync()*/;
     }
@@ -167,10 +144,6 @@ public class ClientConfig extends NamedPathConfig {
         return get(CUSTOM_FOG_RENDERING);
     }
 
-    public boolean showUpdateInfo() {
-        return get(SHOW_UPDATE_INFO);
-    }
-
     public boolean isDonor() {
         return !get(NO_DONOR);
     }
@@ -178,16 +151,6 @@ public class ClientConfig extends NamedPathConfig {
     public float fogDensity() {
         return get(FOG_DENSITY);
     }
-
-    public boolean checkVersions() {
-        return get(ClientConfig.CHECK_VERSIONS);
-    }
-
-
-    public void setCheckVersions(boolean newValue) {
-        set(ClientConfig.CHECK_VERSIONS, newValue);
-    }
-
     public boolean didShowWelcomeScreen() {
         return get(ClientConfig.DID_SHOW_WELCOME);
     }
@@ -208,7 +171,4 @@ public class ClientConfig extends NamedPathConfig {
         return get(ClientConfig.SURVIES_ON_HINT);
     }
 
-    public boolean preferModrinthForUpdates() {
-        return get(ClientConfig.PREFER_MODRINTH_FOR_UPDATES);
-    }
 }

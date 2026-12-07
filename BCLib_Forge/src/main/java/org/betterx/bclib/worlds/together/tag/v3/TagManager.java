@@ -87,7 +87,6 @@ public class TagManager {
         CommonBlockTags.prepareTags();
         CommonBiomeTags.prepareTags();
         MineableTags.prepareTags();
-        ToolTags.prepareTags();
     }
 
 

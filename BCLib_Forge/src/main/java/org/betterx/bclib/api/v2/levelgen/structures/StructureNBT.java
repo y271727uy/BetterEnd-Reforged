@@ -31,6 +31,8 @@ import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
+import java.util.concurrent.ConcurrentHashMap;
 import org.jetbrains.annotations.Nullable;
 
 public class StructureNBT {
@@ -119,15 +121,14 @@ public class StructureNBT {
         return pos.offset(-blockpos2.getX() >> 1, 0, -blockpos2.getZ() >> 1);
     }
 
-    private static final Map<ResourceLocation, StructureTemplate> READER_CACHE = Maps.newHashMap();
+    // Shared by all templates and filled lazily from worldgen threads. Optional because a missing
+    // structure (null) is cached too, so it is only reported once.
+    private static final Map<ResourceLocation, Optional<StructureTemplate>> READER_CACHE = new ConcurrentHashMap<>();
 
     private static StructureTemplate readStructureFromJar(ResourceLocation resource) {
-        if (READER_CACHE.containsKey(resource)) {
-            return READER_CACHE.get(resource);
-        }
-        StructureTemplate template = _readStructureFromJar(resource);
-        READER_CACHE.put(resource, template);
-        return template;
+        return READER_CACHE
+                .computeIfAbsent(resource, r -> Optional.ofNullable(_readStructureFromJar(r)))
+                .orElse(null);
     }
 
     private static String getStructurePath(ResourceLocation resource) {

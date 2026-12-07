@@ -7,6 +7,7 @@ import org.betterx.bclib.client.render.BCLRenderLayer;
 import org.betterx.bclib.interfaces.CustomColorProvider;
 import org.betterx.bclib.interfaces.RenderLayerProvider;
 import org.betterx.bclib.util.BlocksHelper;
+import org.betterx.bclib.util.MHelper;
 import org.betterx.betterend.particle.InfusionParticleType;
 import org.betterx.betterend.registry.EndBlocks;
 import org.betterx.betterend.registry.EndItems;
@@ -23,8 +24,10 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.vehicle.DismountHelper;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.BlockGetter;
@@ -38,6 +41,7 @@ import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.level.storage.loot.LootParams;
 import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
@@ -46,6 +50,7 @@ import net.minecraft.world.level.block.state.BlockBehaviour;
 import com.google.common.collect.Lists;
 
 import java.util.List;
+import java.util.Optional;
 import org.jetbrains.annotations.Nullable;
 
 public class RespawnObeliskBlock extends BaseBlock.Stone implements CustomColorProvider, RenderLayerProvider {
@@ -155,6 +160,25 @@ public class RespawnObeliskBlock extends BaseBlock.Stone implements CustomColorP
             case MIDDLE -> pos.below();
             case TOP -> pos.below(2);
         };
+    }
+
+    @Override
+    public Optional<Vec3> getRespawnPosition(
+            BlockState state, EntityType<?> type, LevelReader world, BlockPos pos,
+            float orientation, @Nullable LivingEntity entity
+    ) {
+        BlockPos bottom = getBottomPos(pos, state.getValue(SHAPE));
+        Direction[] directions = BlocksHelper.makeHorizontal();
+        if (world instanceof Level level) {
+            MHelper.shuffle(directions, level.getRandom());
+        }
+        for (Direction direction : directions) {
+            Vec3 landing = DismountHelper.findSafeDismountLocation(type, world, bottom.relative(direction), true);
+            if (landing != null) {
+                return Optional.of(landing);
+            }
+        }
+        return Optional.empty();
     }
 
     private static boolean belongsToObelisk(BlockPos respawnPos, BlockPos bottomPos) {

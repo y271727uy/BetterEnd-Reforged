@@ -29,7 +29,9 @@ import net.minecraft.world.level.dimension.LevelStem;
 import net.minecraft.world.level.levelgen.NoiseGeneratorSettings;
 
 import java.util.*;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.Stream;
+import org.jetbrains.annotations.Nullable;
 import org.jetbrains.annotations.NotNull;
 
 public abstract class BCLBiomeSource extends BiomeSource implements BiomeSourceWithSeed, MergeableBiomeSource<BCLBiomeSource>, BiomeSourceWithNoiseRelatedSettings, ReloadableBiomeSource {
@@ -54,13 +56,15 @@ public abstract class BCLBiomeSource extends BiomeSource implements BiomeSourceW
     private Set<Holder<Biome>> ownedPossibleBiomes;
     private Set<Holder<Biome>> externalPossibleBiomes;
     private Set<ResourceKey<Biome>> ownedPossibleBiomeKeys;
+    // isRealExternalBiome per biome key; replaced whenever ownedPossibleBiomeKeys changes.
+    private volatile Map<ResourceKey<Biome>, Boolean> realExternalBiomeCache = new ConcurrentHashMap<>();
     private Set<Holder<Biome>> dynamicPossibleBiomes;
     private BiomeSource externalBiomeSource;
     private RegistryAccess externalRegistryAccess;
     private Holder<DimensionType> externalDimensionType;
     private ResourceKey<LevelStem> externalDimensionKey;
     private ChunkGenerator externalChunkGenerator;
-    private long externalBiomeSourcePreparedSeed;
+    private @Nullable Long externalBiomeSourcePreparedSeed;
     private boolean hasExplicitWorldSeed;
     private Runnable externalBiomeSourcePreparedCallback;
 
@@ -75,7 +79,6 @@ public abstract class BCLBiomeSource extends BiomeSource implements BiomeSourceW
         this.externalDimensionType = null;
         this.externalDimensionKey = null;
         this.externalChunkGenerator = null;
-        this.externalBiomeSourcePreparedSeed = Long.MIN_VALUE;
         this.hasExplicitWorldSeed = false;
         this.externalBiomeSourcePreparedCallback = null;
         this.currentSeed = seed;
@@ -160,20 +163,45 @@ public abstract class BCLBiomeSource extends BiomeSource implements BiomeSourceW
             int biomeZ,
             Climate.Sampler sampler
     ) {
-        if (externalBiomeSource == null || externalBiomeSource == this) {
-            return biome;
+        final Holder<Biome> external = externalBiomeOrNull(biomeX, biomeY, biomeZ, sampler);
+        return external != null ? external : biome;
+    }
+
+    /**
+     * The biome an attached external biome source places here, or {@code null} if there is none or
+     * it does not count as a real biome. A real external biome always wins, so subclasses ask this
+     * first and skip computing their own biome when it answers.
+     */
+    protected final @Nullable Holder<Biome> externalBiomeOrNull(
+            int biomeX,
+            int biomeY,
+            int biomeZ,
+            Climate.Sampler sampler
+    ) {
+        final BiomeSource external = externalBiomeSource;
+        if (external == null || external == this) {
+            return null;
         }
 
         try {
-            Holder<Biome> externalBiome = externalBiomeSource.getNoiseBiome(biomeX, biomeY, biomeZ, sampler);
-            if (isRealExternalBiome(externalBiome)) {
+            Holder<Biome> externalBiome = external.getNoiseBiome(biomeX, biomeY, biomeZ, sampler);
+            if (isRealExternalBiomeCached(externalBiome)) {
                 return externalBiome;
             }
         } catch (Throwable ignored) {
             // External biome sources are optional compatibility inputs. Keep BCL placement if one fails.
         }
 
-        return biome;
+        return null;
+    }
+
+    private boolean isRealExternalBiomeCached(Holder<Biome> biomeHolder) {
+        final ResourceKey<Biome> key = biomeHolder == null ? null : biomeHolder.unwrapKey().orElse(null);
+        if (key == null) {
+            return false;
+        }
+        // The answer only depends on the key and the owned biome keys, but takes several string scans.
+        return realExternalBiomeCache.computeIfAbsent(key, k -> isRealExternalBiome(biomeHolder));
     }
 
     protected boolean isRealExternalBiome(Holder<Biome> biomeHolder) {
@@ -335,7 +363,7 @@ public abstract class BCLBiomeSource extends BiomeSource implements BiomeSourceW
         }
 
         this.externalBiomeSource = inputBiomeSource;
-        this.externalBiomeSourcePreparedSeed = Long.MIN_VALUE;
+        this.externalBiomeSourcePreparedSeed = null;
         logCompat(
                 "Assigned external biome source for {}: source={}",
                 toShortString(),
@@ -379,7 +407,7 @@ public abstract class BCLBiomeSource extends BiomeSource implements BiomeSourceW
                 || externalDimensionKey == null
                 || externalChunkGenerator == null
                 || !hasExplicitWorldSeed
-                || externalBiomeSourcePreparedSeed == currentSeed) {
+                || (externalBiomeSourcePreparedSeed != null && externalBiomeSourcePreparedSeed == currentSeed)) {
             logCompat(
                     "Skipping external preparation for {}: source={}, registryAccess={}, dimensionType={}, dimension={}, generator={}, hasSeed={}, preparedSeed={}, currentSeed={}",
                     toShortString(),
@@ -414,14 +442,14 @@ public abstract class BCLBiomeSource extends BiomeSource implements BiomeSourceW
                 currentSeed,
                 toShortString()
         );
-        ExternalBiomeSourceAdapters.prepare(context);
+        final boolean prepared = ExternalBiomeSourceAdapters.prepare(context);
         this.externalBiomeSource = context.biomeSource();
-        externalBiomeSourcePreparedSeed = currentSeed;
+        externalBiomeSourcePreparedSeed = prepared ? currentSeed : null;
         refreshExternalPossibleBiomes();
         if (externalBiomeSourcePreparedCallback != null) {
             externalBiomeSourcePreparedCallback.run();
         }
-        if (Configs.MAIN_CONFIG.verboseLogging() && !externalPossibleBiomes.isEmpty()) {
+        if (prepared && Configs.MAIN_CONFIG.verboseLogging() && !externalPossibleBiomes.isEmpty()) {
             BCLib.LOGGER.info(
                     "Prepared external biome source for {}: {} ({})",
                     toShortString(),
@@ -453,6 +481,7 @@ public abstract class BCLBiomeSource extends BiomeSource implements BiomeSourceW
             biomeHolder.unwrapKey().ifPresent(keys::add);
         }
         this.ownedPossibleBiomeKeys = Set.copyOf(keys);
+        this.realExternalBiomeCache = new ConcurrentHashMap<>();
     }
 
     private void updateCombinedPossibleBiomes() {

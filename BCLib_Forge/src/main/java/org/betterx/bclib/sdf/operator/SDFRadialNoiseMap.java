@@ -9,14 +9,19 @@ public class SDFRadialNoiseMap extends SDFDisplacement {
     private static final float SIN = Mth.sin(0.5F);
     private static final float COS = Mth.cos(0.5F);
 
+    // A vertical column visits multiple islands sharing this noise operator.
+    // Keep their horizontal samples across offset changes, without allocating keys.
+    private static final int CACHE_SIZE = 64;
+    private static final int CACHE_MASK = CACHE_SIZE - 1;
+    private final long[] cachedKeys = new long[CACHE_SIZE];
+    private final int[] cachedOffsets = new int[CACHE_SIZE];
+    private final float[] cachedValues = new float[CACHE_SIZE];
+    private final boolean[] cacheValid = new boolean[CACHE_SIZE];
     private OpenSimplexNoise noise;
     private float intensity = 1F;
     private float radius = 1F;
     private short offsetX;
     private short offsetZ;
-    private float cachedX = Float.NaN;
-    private float cachedZ = Float.NaN;
-    private float cachedValue;
 
     public SDFRadialNoiseMap() {
         setFunction((pos) -> {
@@ -30,14 +35,26 @@ public class SDFRadialNoiseMap extends SDFDisplacement {
                 return 0F;
             }
             distance = 1 - Mth.sqrt(distance);
-            if (cachedX != px || cachedZ != pz) {
-                cachedX = px;
-                cachedZ = pz;
+            int keyX = Float.floatToIntBits(px);
+            int keyZ = Float.floatToIntBits(pz);
+            long key = ((long) keyX << 32) | (keyZ & 0xFFFFFFFFL);
+            int offsets = (offsetX << 16) | (offsetZ & 0xFFFF);
+            int hash = keyX * 31 + keyZ;
+            hash = (hash ^ (hash >>> 16)) * 0x7feb352d;
+            int slot = (hash ^ (hash >>> 16)) & CACHE_MASK;
+            float value;
+            if (cacheValid[slot] && cachedKeys[slot] == key && cachedOffsets[slot] == offsets) {
+                value = cachedValues[slot];
+            } else {
                 float nx = px * COS - pz * SIN;
                 float nz = pz * COS + px * SIN;
-                cachedValue = getNoise(nx * 0.75 + offsetX, nz * 0.75 + offsetZ);
+                value = getNoise(nx * 0.75 + offsetX, nz * 0.75 + offsetZ);
+                cachedKeys[slot] = key;
+                cachedOffsets[slot] = offsets;
+                cachedValues[slot] = value;
+                cacheValid[slot] = true;
             }
-            return distance * cachedValue * intensity;
+            return distance * value * intensity;
         });
     }
 
@@ -50,6 +67,7 @@ public class SDFRadialNoiseMap extends SDFDisplacement {
 
     public SDFRadialNoiseMap setSeed(long seed) {
         noise = new OpenSimplexNoise(seed);
+        clearCache();
         return this;
     }
 
@@ -59,21 +77,17 @@ public class SDFRadialNoiseMap extends SDFDisplacement {
     }
 
     public SDFRadialNoiseMap setRadius(float radius) {
-        if (this.radius != radius) {
-            this.radius = radius;
-            cachedX = Float.NaN;
-        }
+        this.radius = radius;
         return this;
     }
 
     public SDFRadialNoiseMap setOffset(int x, int z) {
-        short nextX = (short) (x & 32767);
-        short nextZ = (short) (z & 32767);
-        if (offsetX != nextX || offsetZ != nextZ) {
-            offsetX = nextX;
-            offsetZ = nextZ;
-            cachedX = Float.NaN;
-        }
+        offsetX = (short) (x & 32767);
+        offsetZ = (short) (z & 32767);
         return this;
+    }
+
+    private void clearCache() {
+        java.util.Arrays.fill(cacheValid, false);
     }
 }

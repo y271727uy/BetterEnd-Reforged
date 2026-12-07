@@ -2,24 +2,18 @@ package org.betterx.betterend.blocks.basis;
 
 import org.betterx.bclib.blocks.BaseBlockNotFull;
 import org.betterx.bclib.blocks.BlockProperties;
-import org.betterx.bclib.client.models.ModelsHelper;
 import org.betterx.bclib.interfaces.TagProvider;
 import org.betterx.betterend.blocks.EndBlockProperties;
 import org.betterx.betterend.blocks.EndBlockProperties.PedestalState;
 import org.betterx.betterend.blocks.InfusionPedestal;
 import org.betterx.betterend.blocks.entities.InfusionPedestalEntity;
 import org.betterx.betterend.blocks.entities.PedestalBlockEntity;
-import org.betterx.betterend.client.models.Patterns;
 import org.betterx.betterend.registry.EndTags;
 import org.betterx.betterend.rituals.InfusionRitual;
 
-import net.minecraft.client.renderer.block.model.BlockModel;
-import net.minecraft.client.resources.model.UnbakedModel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.BlockPos.MutableBlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.InteractionHand;
@@ -45,17 +39,12 @@ import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.api.distmarker.OnlyIn;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 
 import com.google.common.collect.Lists;
-import com.google.common.collect.Maps;
 
 import java.awt.*;
 import java.util.List;
-import java.util.Map;
-import java.util.Optional;
 import java.util.function.ToIntFunction;
 import org.jetbrains.annotations.Nullable;
 
@@ -387,68 +376,6 @@ public class PedestalBlock extends BaseBlockNotFull implements EntityBlock, TagP
     @SuppressWarnings("deprecation")
     public int getAnalogOutputSignal(BlockState state, Level world, BlockPos pos) {
         return state.getValue(HAS_ITEM) ? 15 : 0;
-    }
-
-    @Override
-    @OnlyIn(Dist.CLIENT)
-    public BlockModel getItemModel(ResourceLocation blockId) {
-        return getBlockModel(blockId, defaultBlockState());
-    }
-
-    @Override
-    @OnlyIn(Dist.CLIENT)
-    public @Nullable BlockModel getBlockModel(ResourceLocation resourceLocation, BlockState blockState) {
-        Map<String, String> textures = createTexturesMap();
-        PedestalState state = blockState.getValue(STATE);
-        Optional<String> pattern = Patterns.createJson(Patterns.BLOCK_PEDESTAL_DEFAULT, textures);
-        switch (state) {
-            case COLUMN_TOP:
-                pattern = Patterns.createJson(Patterns.BLOCK_PEDESTAL_COLUMN_TOP, textures);
-                break;
-            case COLUMN:
-                pattern = Patterns.createJson(Patterns.BLOKC_PEDESTAL_COLUMN, textures);
-                break;
-            case PEDESTAL_TOP:
-                pattern = Patterns.createJson(Patterns.BLOCK_PEDESTAL_TOP, textures);
-                break;
-            case BOTTOM:
-                pattern = Patterns.createJson(Patterns.BLOCK_PEDESTAL_BOTTOM, textures);
-                break;
-            case PILLAR:
-                pattern = Patterns.createJson(Patterns.BLOCK_PEDESTAL_PILLAR, textures);
-                break;
-            default:
-                break;
-        }
-        return ModelsHelper.fromPattern(pattern);
-    }
-
-    @Override
-    @OnlyIn(Dist.CLIENT)
-    public UnbakedModel getModelVariant(
-            ResourceLocation stateId,
-            BlockState blockState,
-            Map<ResourceLocation, UnbakedModel> modelCache
-    ) {
-        PedestalState state = blockState.getValue(STATE);
-        ResourceLocation modelId = new ResourceLocation(
-                stateId.getNamespace(),
-                "block/" + stateId.getPath() + "_" + state
-        );
-        registerBlockModel(stateId, modelId, blockState, modelCache);
-        return ModelsHelper.createBlockSimple(modelId);
-    }
-
-    protected Map<String, String> createTexturesMap() {
-        ResourceLocation blockId = BuiltInRegistries.BLOCK.getKey(parent);
-        String name = blockId.getPath();
-        Map<String, String> textures = Maps.newHashMap();
-        textures.put("%mod%", blockId.getNamespace());
-        textures.put("%top%", name + "_top");
-        textures.put("%base%", name + "_base");
-        textures.put("%pillar%", name + "_pillar");
-        textures.put("%bottom%", name + "_bottom");
-        return textures;
     }
 
     static {

@@ -491,10 +491,6 @@ public class BCLBiome implements BiomeData {
         return this.biomeID.equals(parent.edge);
     }
 
-    boolean allowFabricRegistration() {
-        return !isEdgeBiome();
-    }
-
     @ApiStatus.Internal
     private Biome biomeToRegister;
 

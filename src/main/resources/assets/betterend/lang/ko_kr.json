@@ -518,9 +518,6 @@
 	"block.betterend.pythadendron_composter": "피타덴드론나무 퇴비통",
 	"block.betterend.tenanea_composter": "테나니아나무 퇴비통",
 	
-	"biome.betterend.old_bulbis_gardens": "오래된 구근 정원",
-	"block.betterend.ivis_moss": "이비스 이끼",
-	"block.betterend.ivis_vine": "이비스 덩굴",
 	"block.betterend.silk_moth_nest": "누에나방 둥지",
 	
 	"block.betterend.umbrella_tree_bark": "우산 나무",
@@ -585,8 +582,6 @@
 	"block.betterend.blossom_berry_seed": "만발한 열매 씨앗",
 	"item.betterend.blossom_berry": "만발한 열매",
 	
-	"biome.betterend.nightshade_redwoods": "밤그림자 삼나무 숲",
-	"block.betterend.nightshade_moss": "밤그림자 이끼",
 	
 	"biome.betterend.glowing_grasslands": "빛나는 초원",
 	"block.betterend.blooming_cooksonia": "만발한 쿡소니아",
@@ -830,23 +825,6 @@
 	"item.betterend.music_disc_endseeker.desc": "§5Firel§r - §fEndseeker§r",
 	"item.betterend.music_disc_eo_dracona": "§b음반§r",
 	"item.betterend.music_disc_eo_dracona.desc": "§5Firel§r - §fEo Dracona§r",
-	
-	"block.betterend.hydralux_petal_block_amber": "호박색 꽃잎 블록",
-	"block.betterend.hydralux_petal_block_beige": "베이지색 꽃잎 블록",
-	"block.betterend.hydralux_petal_block_cream": "크림색 꽃잎 블록",
-	"block.betterend.hydralux_petal_block_dark_green": "진한 녹색 꽃잎 블록",
-	"block.betterend.hydralux_petal_block_forest_green": "짙은 황록색 꽃잎 블록",
-	"block.betterend.hydralux_petal_block_hot_pink": "강한 분홍색 꽃잎 블록",
-	"block.betterend.hydralux_petal_block_indigo": "남색 꽃잎 블록",
-	"block.betterend.hydralux_petal_block_maroon": "고동색 꽃잎 블록",
-	"block.betterend.hydralux_petal_block_navy": "감청색 꽃잎 블록",
-	"block.betterend.hydralux_petal_block_olive": "황록색 꽃잎 블록",
-	"block.betterend.hydralux_petal_block_pale_green": "담녹색 꽃잎 블록",
-	"block.betterend.hydralux_petal_block_pale_pink": "연분홍색 꽃잎 블록",
-	"block.betterend.hydralux_petal_block_pale_yellow": "연노랑색 꽃잎 블록",
-	"block.betterend.hydralux_petal_block_sky_blue": "하늘색 꽃잎 블록",
-	"block.betterend.hydralux_petal_block_slate_gray": "쥐색 꽃잎 블록",
-	"block.betterend.hydralux_petal_block_violet": "보라색 꽃잎 블록",
 	
 	"block.betterend.smaragdant_crystal_bricks": "스마라그댄트 벽돌",
 	"block.betterend.smaragdant_crystal_bricks_slab": "스마라그댄트 벽돌 반 블록",

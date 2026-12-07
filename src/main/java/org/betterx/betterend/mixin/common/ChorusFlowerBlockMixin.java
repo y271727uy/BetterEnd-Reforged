@@ -1,7 +1,6 @@
 package org.betterx.betterend.mixin.common;
 
 import org.betterx.bclib.util.BlocksHelper;
-import org.betterx.betterend.registry.EndBlocks;
 import org.betterx.betterend.world.generator.GeneratorOptions;
 import org.betterx.bclib.worlds.together.tag.v3.CommonBlockTags;
 
@@ -10,7 +9,6 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.ChorusFlowerBlock;
@@ -20,13 +18,13 @@ import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
+import net.minecraftforge.common.ForgeHooks;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
-import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Mixin(value = ChorusFlowerBlock.class, priority = 100)
 public abstract class ChorusFlowerBlockMixin extends Block {
@@ -41,19 +39,6 @@ public abstract class ChorusFlowerBlockMixin extends Block {
     @Shadow
     private ChorusPlantBlock plant;
 
-    @Inject(method = "canSurvive", at = @At("HEAD"), cancellable = true)
-    private void be_canSurvive(
-            BlockState state,
-            LevelReader world,
-            BlockPos pos,
-            CallbackInfoReturnable<Boolean> info
-    ) {
-        if (world.getBlockState(pos.below()).is(EndBlocks.CHORUS_NYLIUM)) {
-            info.setReturnValue(true);
-            info.cancel();
-        }
-    }
-
     @Inject(method = "randomTick", at = @At("HEAD"), cancellable = true)
     private void be_randomTick(
             BlockState state,
@@ -67,6 +52,9 @@ public abstract class ChorusFlowerBlockMixin extends Block {
             if (world.isEmptyBlock(up) && up.getY() < 256) {
                 int i = state.getValue(ChorusFlowerBlock.AGE);
                 if (i < 5) {
+                    info.cancel();
+                    if (!ForgeHooks.onCropsGrowPre(world, up, state, true)) return;
+
                     this.placeGrownFlower(world, up, i + 1);
                     BlocksHelper.setWithoutUpdate(
                             world,
@@ -75,7 +63,7 @@ public abstract class ChorusFlowerBlockMixin extends Block {
                                  .setValue(ChorusPlantBlock.UP, true)
                                  .setValue(ChorusPlantBlock.DOWN, true)
                     );
-                    info.cancel();
+                    ForgeHooks.onCropsGrowPost(world, pos, state);
                 }
             }
         }

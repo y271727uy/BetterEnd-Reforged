@@ -43,9 +43,7 @@ import net.minecraftforge.api.distmarker.OnlyIn;
 
 import com.google.common.collect.Lists;
 
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 
 public class EternalPedestal extends PedestalBlock implements BehaviourStone {
     public static final BooleanProperty ACTIVATED = EndBlockProperties.ACTIVE;
@@ -178,21 +176,6 @@ public class EternalPedestal extends PedestalBlock implements BehaviourStone {
     @Override
     public boolean hasUniqueEntity() {
         return true;
-    }
-
-    @Override
-    protected Map<String, String> createTexturesMap() {
-        return new HashMap<String, String>() {
-            private static final long serialVersionUID = 1L;
-
-            {
-                put("%mod%", "betterend");
-                put("%top%", "flavolite_runed_1");
-                put("%base%", "flavolite_polished");
-                put("%pillar%", "flavolite_pillar_side");
-                put("%bottom%", "flavolite_polished");
-            }
-        };
     }
 
     @OnlyIn(Dist.CLIENT)

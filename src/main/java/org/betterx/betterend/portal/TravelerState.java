@@ -3,34 +3,28 @@ package org.betterx.betterend.portal;
 import org.betterx.betterend.BetterEnd;
 import org.betterx.betterend.advancements.BECriteria;
 import org.betterx.betterend.mixin.common.portal.EntityAccessor;
-import org.betterx.betterend.mixin.common.portal.ServerPlayerAccessor;
 
 import net.minecraft.BlockUtil;
-import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.network.protocol.game.*;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.server.players.PlayerList;
-import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.biome.BiomeManager;
-import net.minecraft.world.level.block.LevelEvent;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.border.WorldBorder;
 import net.minecraft.world.level.portal.PortalInfo;
 import net.minecraft.world.level.portal.PortalShape;
-import net.minecraft.world.level.storage.LevelData;
 import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.common.util.ITeleporter;
 
 import java.util.Objects;
 import java.util.Optional;
+import java.util.function.Function;
 import org.jetbrains.annotations.ApiStatus;
-import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 public final class TravelerState {
@@ -58,13 +52,19 @@ public final class TravelerState {
         if (!this.level().isClientSide && !blockPos.equals(this.portalEntrancePos)) {
             this.portalEntrancePos = blockPos.immutable();
         }
-        if (this.level().isClientSide) {
-            if (entity instanceof LocalPlayer) {
-                ((EntityAccessor) entity).be_setInsidePortal(true);
-            }
+        if (this.level().isClientSide && entity instanceof Player player && player.isLocalPlayer()) {
+            ((EntityAccessor) entity).be_setInsidePortal(true);
         }
 
         this.isInsidePortal = true;
+    }
+
+    /**
+     * @return true once the entity has left the portal and the charge-up timer has fully decayed,
+     * i.e. the state carries no information and can be dropped.
+     */
+    public boolean isIdle() {
+        return !isInsidePortal && portalTime == 0;
     }
 
     public Level level() {
@@ -91,12 +91,16 @@ public final class TravelerState {
                     : Level.END);
 
             if (targetDimension != null && !entity.isPassenger() && this.portalTime++ >= waitTimer) {
-                this.level().getProfiler().push("end_portal");
+                var profiler = sourceDimension.getProfiler();
+                profiler.push("end_portal");
                 this.portalTime = waitTimer;
                 entity.setPortalCooldown();
 
-                this.changeDimension(targetDimension);
-                this.level().getProfiler().pop();
+                try {
+                    this.changeDimension(targetDimension);
+                } finally {
+                    profiler.pop();
+                }
             }
             this.isInsidePortal = false;
         } else {
@@ -110,149 +114,53 @@ public final class TravelerState {
     }
 
     @Nullable
-    public void changeDimension(ServerLevel targetLevel) {
-        if (!(this.level() instanceof ServerLevel) || this.entity.isRemoved()) {
-            return;
+    public Entity changeDimension(ServerLevel targetLevel) {
+        if (!(entity.level() instanceof ServerLevel sourceLevel) || sourceLevel == targetLevel
+                || entity.isRemoved() || !entity.canChangeDimensions() || portalEntrancePos == null) {
+            return null;
         }
-        this.level().getProfiler().push("be_findEntry");
-        this.entity.unRide();
-
-        //EternalRitual.findRitualForActivePortal(this.level(), portalEntrancePos);
-        PortalInfo portalInfo = this.findDimensionEntryPoint(targetLevel);
-        if (portalInfo == null) {
-            return;
+        if (!(entity instanceof ServerPlayer) && !entity.getType().isEnabled(targetLevel.enabledFeatures())) {
+            return null;
         }
-        this.level().getProfiler().push("be_reposition");
-        teleportEntity(targetLevel, portalInfo);
 
-        this.level().getProfiler().pop();
-        this.level().getProfiler().pop();
-        return;
-    }
+        // Resolve the exit first. Forge 1.20.1 starts removing a player before asking for PortalInfo.
+        PortalInfo exit = findDimensionEntryPoint(targetLevel);
+        if (exit == null) return null;
 
-    private void teleportEntity(ServerLevel serverLevel, PortalInfo portalInfo) {
-        final boolean targetIsEnd = serverLevel.dimension().equals(Level.END);
-        final MinecraftServer server = serverLevel.getServer();
-        final ServerLevel destination = targetIsEnd ? server.getLevel(Level.END) : server.getLevel(Level.OVERWORLD);
-        if (entity instanceof ServerPlayer sp && sp.isCreative()) {
-            sp.teleportTo(
-                    destination, portalInfo.pos.x + 0.5, portalInfo.pos.y, portalInfo.pos.z + 0.5,
-                    entity.getYRot() + 180, entity.getXRot()
-            );
-            BECriteria.PORTAL_TRAVEL.trigger(sp);
-        } else {
-            if (entity instanceof ServerPlayer sp) {
-                BECriteria.PORTAL_TRAVEL.trigger(sp);
-                travelToDimension(sp, serverLevel, portalInfo);
-            } else {
-                sendToDimension(entity, serverLevel, portalInfo);
+        boolean creative = entity instanceof ServerPlayer player && player.isCreative();
+        PortalInfo landing = creative
+                ? new PortalInfo(exit.pos.add(0.5, 0.0, 0.5), Vec3.ZERO, entity.getYRot() + 180.0F, entity.getXRot())
+                : exit;
+        Entity arrived = entity.changeDimension(targetLevel, new ITeleporter() {
+            @Override
+            public PortalInfo getPortalInfo(Entity traveler, ServerLevel destination, Function<ServerLevel, PortalInfo> fallback) {
+                return landing;
             }
 
-            entity.setPortalCooldown();
-        }
-    }
-
-    public static Entity sendToDimension(Entity traveler, ServerLevel serverLevel, @NotNull PortalInfo portalInfo) {
-        final Level level = traveler.level();
-        if (level instanceof ServerLevel sourceDimension && !traveler.isRemoved()) {
-            traveler.unRide();
-
-            Entity copy = traveler.getType().create(serverLevel);
-            if (copy != null) {
-                copy.restoreFrom(traveler);
-                copy.moveTo(
-                        portalInfo.pos.x, portalInfo.pos.y, portalInfo.pos.z,
-                        portalInfo.yRot, copy.getXRot()
-                );
-                copy.setDeltaMovement(portalInfo.speed);
-                serverLevel.addDuringTeleport(copy);
+            @Override
+            public Entity placeEntity(
+                    Entity traveler, ServerLevel source, ServerLevel destination, float yaw,
+                    Function<Boolean, Entity> reposition
+            ) {
+                traveler.unRide();
+                // The Eternal Portal already provides the landing area.
+                return reposition.apply(false);
             }
 
-            ((EntityAccessor) traveler).be_removeAfterChangingDimensions();
-            sourceDimension.resetEmptyTime();
-            serverLevel.resetEmptyTime();
-
-            return copy;
+            @Override
+            public boolean playTeleportSound(ServerPlayer player, ServerLevel source, ServerLevel destination) {
+                return !creative;
+            }
+        });
+        if (arrived != null) {
+            arrived.setPortalCooldown();
+            if (arrived instanceof ServerPlayer player) {
+                BECriteria.PORTAL_TRAVEL.trigger(player);
+            }
         }
-        return null;
+        return arrived;
     }
 
-    public static Entity travelToDimension(
-            ServerPlayer traveler,
-            ServerLevel serverLevel,
-            @NotNull PortalInfo portalInfo
-    ) {
-        final LevelData levelData = serverLevel.getLevelData();
-        final ServerLevel sourceDimension = traveler.serverLevel();
-        final PlayerList playerList = traveler.server.getPlayerList();
-
-        ((ServerPlayerAccessor) traveler).be_setChangingDimension(true);
-        traveler.unRide();
-
-        traveler.connection.send(new ClientboundRespawnPacket(
-                serverLevel.dimensionTypeId(),
-                serverLevel.dimension(),
-                BiomeManager.obfuscateSeed(serverLevel.getSeed()),
-                traveler.gameMode.getGameModeForPlayer(),
-                traveler.gameMode.getPreviousGameModeForPlayer(),
-                serverLevel.isDebug(),
-                serverLevel.isFlat(),
-                ClientboundRespawnPacket.KEEP_ALL_DATA,
-                traveler.getLastDeathLocation(),
-                traveler.getPortalCooldown()
-        ));
-        traveler.connection.send(new ClientboundChangeDifficultyPacket(
-                levelData.getDifficulty(),
-                levelData.isDifficultyLocked()
-        ));
-
-        playerList.sendPlayerPermissionLevel(traveler);
-
-        sourceDimension.removePlayerImmediately(traveler, Entity.RemovalReason.CHANGED_DIMENSION);
-        ((EntityAccessor) traveler).be_unsetRemoved();
-        traveler.setServerLevel(serverLevel);
-        traveler.connection.resetPosition();
-        serverLevel.addDuringPortalTeleport(traveler);
-        ((ServerPlayerAccessor) traveler).be_triggerDimensionChangeTriggers(sourceDimension);
-        traveler.connection.teleport(
-                portalInfo.pos.x, portalInfo.pos.y, portalInfo.pos.z,
-                portalInfo.yRot, portalInfo.xRot
-        );
-
-        playerList.sendLevelInfo(traveler, serverLevel);
-        playerList.sendAllPlayerInfo(traveler);
-
-        traveler.connection.send(new ClientboundPlayerAbilitiesPacket(traveler.getAbilities()));
-
-        sendPlayerEffects(traveler);
-
-        traveler.connection.send(new ClientboundLevelEventPacket(
-                LevelEvent.SOUND_PORTAL_TRAVEL,
-                BlockPos.ZERO,
-                0,
-                false
-        ));
-        ((ServerPlayerAccessor) traveler).be_setLastSentExp(-1);
-        ((ServerPlayerAccessor) traveler).be_setLastSentHealth(-1.0F);
-        ((ServerPlayerAccessor) traveler).be_setLastSentFood(-1);
-
-        sourceDimension.resetEmptyTime();
-        serverLevel.resetEmptyTime();
-
-        return traveler;
-    }
-
-    private static void sendPlayerEffects(ServerPlayer traveler) {
-        for (MobEffectInstance mobEffectInstance : traveler.getActiveEffects()) {
-            traveler.connection.send(new ClientboundUpdateMobEffectPacket(
-                    traveler.getId(),
-                    mobEffectInstance
-            ));
-        }
-    }
-
-    // /execute in the_end run tp 49346 61 400
-    // /execute in overworld run tp 849 64 891
     @Nullable
     private PortalInfo findDimensionEntryPoint(ServerLevel targetLevel) {
         boolean toEnd = targetLevel.dimension() == Level.END;
@@ -262,7 +170,7 @@ public final class TravelerState {
         final WorldBorder worldBorder = targetLevel.getWorldBorder();
         final BlockPos startingPos = PortalBuilder.getStartingPos(this.level(), targetLevel, entity, worldBorder);
 
-        return this.getExitPortal(targetLevel, startingPos, toEnd, worldBorder).map(foundRectangle -> {
+        return this.getExitPortal(targetLevel, startingPos, worldBorder).map(foundRectangle -> {
             Vec3 vec3;
             Direction.Axis axis;
             BlockState blockState = this.level().getBlockState(this.portalEntrancePos);
@@ -291,7 +199,6 @@ public final class TravelerState {
     protected Optional<BlockUtil.FoundRectangle> getExitPortal(
             ServerLevel targetLevel,
             BlockPos startingPos,
-            boolean bl,
             WorldBorder worldBorder
     ) {
         final PortalBuilder builder = new PortalBuilder(this.level(), targetLevel);

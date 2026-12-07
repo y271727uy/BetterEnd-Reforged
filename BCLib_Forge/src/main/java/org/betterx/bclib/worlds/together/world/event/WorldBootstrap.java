@@ -31,7 +31,6 @@ import java.io.File;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.function.Consumer;
 import java.util.function.Supplier;
 import org.jetbrains.annotations.ApiStatus;
 
@@ -124,7 +123,7 @@ public class WorldBootstrap {
         public static void setupWorld(LevelStorageSource.LevelStorageAccess levelStorageAccess, RegistryAccess registryAccess) {
             File levelDat = levelStorageAccess.getLevelPath(LevelResource.LEVEL_DATA_FILE).toFile();
             if (!levelDat.exists()) {
-                WorldsTogether.LOGGER.info("Creating a new World, no fixes needed");
+                WorldsTogether.LOGGER.info("Creating a new world");
                 final WorldDimensions dimensions = new WorldDimensions(registryAccess.registryOrThrow(Registries.LEVEL_STEM));
 
                 WorldBootstrap.setupWorld(
@@ -143,20 +142,16 @@ public class WorldBootstrap {
             }
         }
 
-        public static boolean applyWorldPatches(
+        public static void initializeExistingWorldConfig(
                 LevelStorageSource.LevelStorageAccess levelStorageAccess
         ) {
-            boolean result = false;
             if (levelStorageAccess.getLevelPath(LevelResource.LEVEL_DATA_FILE).toFile().exists()) {
                 try {
                     Helpers.initializeWorldConfig(levelStorageAccess);
-                    result = WorldEventsImpl.PATCH_WORLD.applyPatches(levelStorageAccess, null);
                 } catch (Exception e) {
                     WorldsTogether.LOGGER.error("Failed to initialize data in world", e);
                 }
             }
-
-            return result;
         }
     }
 
@@ -231,21 +226,6 @@ public class WorldBootstrap {
             } catch (Exception e) {
                 WorldsTogether.LOGGER.error("Failed to acquire storage access", e);
             }
-        }
-
-        public static boolean applyWorldPatches(
-                LevelStorageSource levelSource,
-                String levelID,
-                Consumer<Boolean> onResume
-        ) {
-            boolean result = false;
-            try (var levelStorageAccess = levelSource.createAccess(levelID)) {
-                result = WorldEventsImpl.PATCH_WORLD.applyPatches(levelStorageAccess, onResume);
-            } catch (Exception e) {
-                WorldsTogether.LOGGER.error("Failed to initialize data in world", e);
-            }
-
-            return result;
         }
 
     }

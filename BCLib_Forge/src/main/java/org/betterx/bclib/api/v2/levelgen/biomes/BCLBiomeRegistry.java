@@ -2,7 +2,6 @@ package org.betterx.bclib.api.v2.levelgen.biomes;
 
 import org.betterx.bclib.BCLib;
 import org.betterx.bclib.api.v2.generator.NetherBiomesHelper;
-import org.betterx.bclib.api.v2.generator.TheEndBiomesHelper;
 import org.betterx.bclib.worlds.together.WorldsTogether;
 import org.betterx.bclib.worlds.together.world.event.WorldBootstrap;
 
@@ -149,16 +148,18 @@ public class BCLBiomeRegistry {
     }
 
     public static BCLBiome getBiome(ResourceLocation loc, Registry<BCLBiome> bclBiomes) {
-        if (bclBiomes != null && bclBiomes.containsKey(loc)) {
-            return bclBiomes.get(loc);
-        }
-
-        return BUILTIN_BCL_BIOMES.get(loc);
+        return getBiomeOrNull(loc, bclBiomes);
     }
 
+    // Called per block from worldgen features and per entity spawn, so look each registry up once
+    // instead of containsKey followed by get. Neither registry is defaulted, so get() is null-safe.
     public static BCLBiome getBiomeOrNull(ResourceLocation loc, Registry<BCLBiome> bclBiomes) {
-        if (!hasBiome(loc, bclBiomes)) return null;
-        return getBiome(loc, bclBiomes);
+        if (loc == null) return null;
+        if (bclBiomes != null) {
+            final BCLBiome biome = bclBiomes.get(loc);
+            if (biome != null) return biome;
+        }
+        return BUILTIN_BCL_BIOMES == null ? null : BUILTIN_BCL_BIOMES.get(loc);
     }
 
     public static BCLBiome getBiomeOrNull(ResourceKey<Biome> key, Registry<BCLBiome> bclBiomes) {
@@ -166,8 +167,8 @@ public class BCLBiomeRegistry {
     }
 
     public static BCLBiome getBiomeOrEmpty(ResourceLocation loc, Registry<BCLBiome> bclBiomes) {
-        if (!hasBiome(loc, bclBiomes)) return EMPTY_BIOME;
-        return getBiome(loc, bclBiomes);
+        final BCLBiome biome = getBiomeOrNull(loc, bclBiomes);
+        return biome == null ? EMPTY_BIOME : biome;
     }
 
     public static BCLBiome getBiomeOrEmpty(ResourceKey<Biome> key, Registry<BCLBiome> bclBiomes) {
@@ -246,15 +247,11 @@ public class BCLBiomeRegistry {
                 for (var params : biome.parameterPoints) {
                     NetherBiomesHelper.addNetherBiome(biome.getBiomeKey(), params);
                 }
-            } else if (biome.getIntendedType().is(BiomeAPI.BiomeType.BCL_END_CENTER)) {
-                TheEndBiomesHelper.addMainIslandBiome(biome.getBiomeKey(), 1.0);
-            } else if (biome.getIntendedType().is(BiomeAPI.BiomeType.BCL_END_BARRENS)) {
-                TheEndBiomesHelper.addBarrensBiome(biome.getParentBiome().getBiomeKey(), biome.getBiomeKey(), 1.0);
-            } else if (biome.getIntendedType().is(BiomeAPI.BiomeType.BCL_END_LAND)) {
-                TheEndBiomesHelper.addHighlandsBiome(biome.getBiomeKey(), 1.0);
-                TheEndBiomesHelper.addMidlandsBiome(biome.getBiomeKey(), biome.getBiomeKey(), 1.0);
-            } else if (biome.getIntendedType().is(BiomeAPI.BiomeType.BCL_END_VOID)) {
-                TheEndBiomesHelper.addSmallIslandsBiome(biome.getBiomeKey(), 1.0);
+            } else if (biome.getIntendedType().is(BiomeAPI.BiomeType.BCL_END_CENTER)
+                    || biome.getIntendedType().is(BiomeAPI.BiomeType.BCL_END_BARRENS)
+                    || biome.getIntendedType().is(BiomeAPI.BiomeType.BCL_END_LAND)
+                    || biome.getIntendedType().is(BiomeAPI.BiomeType.BCL_END_VOID)) {
+                // End biomes are placed by BCLib's own End biome source; nothing to register here.
             } else {
                 BCLib.LOGGER.info("Did not manage biome " + biome);
             }

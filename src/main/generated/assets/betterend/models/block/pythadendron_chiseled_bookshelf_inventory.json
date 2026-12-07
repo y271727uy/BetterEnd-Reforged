@@ -1,8 +1,0 @@
-{
-  "parent": "minecraft:block/chiseled_bookshelf_inventory",
-  "textures": {
-    "front": "betterend:block/pythadendron_chiseled_bookshelf_empty",
-    "side": "betterend:block/pythadendron_chiseled_bookshelf_side",
-    "top": "betterend:block/pythadendron_chiseled_bookshelf_top"
-  }
-}

@@ -3,11 +3,9 @@ package org.betterx.betterend.mixin.common;
 import org.betterx.betterend.config.Configs;
 
 import net.minecraft.core.Holder;
-import net.minecraft.core.Registry;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.LevelHeightAccessor;
 import net.minecraft.world.level.biome.Biome;
@@ -19,18 +17,19 @@ import net.minecraft.world.level.levelgen.structure.StructureStart;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplateManager;
 
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-import java.util.Map;
 import java.util.Optional;
-import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Predicate;
 
 @Mixin(Structure.class)
 public abstract class StructureMixin {
-    private static final Map<Structure, ResourceLocation> be_structureIds = new ConcurrentHashMap<>();
+    // Per-instance cache: a static map keyed by Structure kept every world's instances alive.
+    @Unique
+    private volatile Boolean be_enabled;
 
     @Inject(method = "generate", at = @At("HEAD"), cancellable = true)
     private void be_skipDisabledStructure(
@@ -46,18 +45,15 @@ public abstract class StructureMixin {
             Predicate<Holder<Biome>> validBiome,
             CallbackInfoReturnable<StructureStart> cir
     ) {
-        Structure structure = (Structure) (Object) this;
-        ResourceLocation id = be_structureIds.get(structure);
-        if (id == null) {
-            Registry<Structure> registry = registryAccess.registryOrThrow(Registries.STRUCTURE);
-            Optional<ResourceKey<Structure>> key = registry.getResourceKey(structure);
-            if (key.isEmpty()) {
-                return;
-            }
-            id = key.get().location();
-            be_structureIds.put(structure, id);
+        Boolean enabled = be_enabled;
+        if (enabled == null) {
+            Optional<ResourceKey<Structure>> key = registryAccess
+                    .registryOrThrow(Registries.STRUCTURE)
+                    .getResourceKey((Structure) (Object) this);
+            enabled = key.isEmpty() || Configs.isStructureEnabled(key.get().location());
+            be_enabled = enabled;
         }
-        if (!Configs.isStructureEnabled(id)) {
+        if (!enabled) {
             cir.setReturnValue(StructureStart.INVALID_START);
         }
     }

@@ -14,7 +14,6 @@ import org.betterx.bclib.interfaces.RenderLayerProvider;
 import org.betterx.bclib.interfaces.TagProvider;
 import org.betterx.bclib.interfaces.tools.*;
 import org.betterx.bclib.items.tool.*;
-import org.betterx.bclib.networking.VersionChecker;
 import org.betterx.bclib.registry.BaseBlockEntities;
 import org.betterx.bclib.registry.FuelRegistry;
 import org.betterx.bclib.worlds.together.tag.v3.*;
@@ -34,6 +33,7 @@ import net.minecraft.world.level.block.DispenserBlock;
 
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
+import net.minecraftforge.common.Tags;
 
 import com.google.common.collect.Lists;
 
@@ -79,8 +79,6 @@ public class PostInitAPI {
         blockTags = null;
         itemTags = null;
         Configs.BIOMES_CONFIG.saveChanges();
-
-        VersionChecker.startCheck(isClient);
     }
 
     @OnlyIn(Dist.CLIENT)
@@ -108,17 +106,17 @@ public class PostInitAPI {
         }
 
         if (item instanceof BaseShovelItem) {
-            TagManager.ITEMS.add(item, ToolTags.FABRIC_SHOVELS, ItemTags.SHOVELS);
+            TagManager.ITEMS.add(item, ItemTags.SHOVELS);
         } else if (item instanceof BaseSwordItem) {
-            TagManager.ITEMS.add(item, ToolTags.FABRIC_SWORDS, ItemTags.SWORDS);
+            TagManager.ITEMS.add(item, ItemTags.SWORDS);
         } else if (item instanceof BasePickaxeItem) {
-            TagManager.ITEMS.add(item, ToolTags.FABRIC_PICKAXES, ItemTags.PICKAXES);
+            TagManager.ITEMS.add(item, ItemTags.PICKAXES);
         } else if (item instanceof BaseAxeItem) {
-            TagManager.ITEMS.add(item, ToolTags.FABRIC_AXES, ItemTags.AXES);
+            TagManager.ITEMS.add(item, ItemTags.AXES);
         } else if (item instanceof BaseHoeItem) {
-            TagManager.ITEMS.add(item, ToolTags.FABRIC_HOES, ItemTags.HOES);
+            TagManager.ITEMS.add(item, ItemTags.HOES);
         } else if (item instanceof BaseShearsItem) {
-            TagManager.ITEMS.add(item, ToolTags.FABRIC_SHEARS, CommonItemTags.SHEARS);
+            TagManager.ITEMS.add(item, Tags.Items.SHEARS, CommonItemTags.SHEARS);
             DispenserBlock.registerBehavior(item.asItem(), new ShearsDispenseItemBehavior());
         }
     }

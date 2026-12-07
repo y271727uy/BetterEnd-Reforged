@@ -29,6 +29,8 @@ public final class ConfigKeeper {
 
     private JsonObject configObject;
     private boolean changed = false;
+    // Bumped whenever a value may have changed, so hot paths can cache values and re-read on change.
+    private volatile int revision;
 
     public ConfigKeeper(String modID, String group) {
         this.writer = new ConfigWriter(modID, group);
@@ -45,6 +47,7 @@ public final class ConfigKeeper {
 
         boolean changed = this.compareAndUpdateForSync(other);
         if (changed) {
+            this.revision++;
             OutputStream outStream = content.getEmptyOutputStream();
             JsonFactory.storeJson(outStream, this.configObject);
             content.syncWithOutputStream();
@@ -121,7 +124,12 @@ public final class ConfigKeeper {
         this.changed = false;
     }
 
+    public int getRevision() {
+        return revision;
+    }
+
     void reload() {
+        this.revision++;
         this.configObject = this.writer.reload();
         this.configEntries.clear();
         this.changed = false;
@@ -161,6 +169,7 @@ public final class ConfigKeeper {
         if (value.equals(val)) return;
         entry.toJson(value);
         this.changed = true;
+        this.revision++;
     }
 
     private <T, E extends Entry<T>> T getValue(E entry) {

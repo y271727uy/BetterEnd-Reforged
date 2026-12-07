@@ -6,7 +6,7 @@ import org.betterx.betterend.item.EndAttribute;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.ai.attributes.Attribute;
-import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
+import net.minecraftforge.event.entity.EntityAttributeModificationEvent;
 
 import net.minecraftforge.registries.RegisterEvent;
 
@@ -34,7 +34,11 @@ public class EndAttributes {
         });
     }
 
-    public static AttributeSupplier.Builder addLivingEntityAttributes(AttributeSupplier.Builder builder) {
-        return builder.add(EndAttributes.BLINDNESS_RESISTANCE);
+    public static void onModifyEntityAttributes(EntityAttributeModificationEvent event) {
+        for (var type : event.getTypes()) {
+            if (!event.has(type, BLINDNESS_RESISTANCE)) {
+                event.add(type, BLINDNESS_RESISTANCE);
+            }
+        }
     }
 }

@@ -99,10 +99,6 @@ mixin {
 
 sourceSets {
     main {
-        java {
-            exclude "org/betterx/betterend/integration/rei/**"
-            exclude "org/betterx/betterend/integration/trinkets/**"
-        }
         resources {
             srcDirs += [
                     'src/main/generated'
@@ -163,8 +159,8 @@ dependencies {
     minecraft "net.minecraftforge:forge:${project.minecraft_version}-${project.forge_version}"
 
     annotationProcessor "org.spongepowered:mixin:0.8.5:processor"
-    compileOnly "io.github.llamalad7:mixinextras-common:0.3.5"
-    annotationProcessor "io.github.llamalad7:mixinextras-common:0.3.5"
+    compileOnly "io.github.llamalad7:mixinextras-common:${mixinextras_version}"
+    annotationProcessor "io.github.llamalad7:mixinextras-common:${mixinextras_version}"
 
     compileOnly "com.google.code.findbugs:jsr305:3.0.2"
 

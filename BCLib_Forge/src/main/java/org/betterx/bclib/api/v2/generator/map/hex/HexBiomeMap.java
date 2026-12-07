@@ -13,6 +13,7 @@ import net.minecraft.world.level.levelgen.WorldgenRandom;
 
 import com.google.common.collect.Maps;
 
+import java.util.Iterator;
 import java.util.Map;
 import java.util.Random;
 
@@ -24,6 +25,8 @@ public class HexBiomeMap implements BiomeMap {
     private static final float COS = (float) Math.cos(0.4);
     private static final float[] EDGE_CIRCLE_X;
     private static final float[] EDGE_CIRCLE_Z;
+
+    private static final int CACHE_LIMIT = 128;
 
     private final Map<ChunkPos, HexBiomeChunk> chunks = Maps.newConcurrentMap();
     private final BiomePicker picker;
@@ -47,8 +50,16 @@ public class HexBiomeMap implements BiomeMap {
 
     @Override
     public void clearCache() {
-        if (chunks.size() > 127) {
-            chunks.clear();
+        // Chunks are deterministic, so only trim the overflow instead of wiping the map that other
+        // worldgen threads are still reading from.
+        int excess = chunks.size() - CACHE_LIMIT;
+        if (excess <= 0) {
+            return;
+        }
+        Iterator<ChunkPos> iterator = chunks.keySet().iterator();
+        while (excess-- > 0 && iterator.hasNext()) {
+            iterator.next();
+            iterator.remove();
         }
     }
 
@@ -86,7 +97,11 @@ public class HexBiomeMap implements BiomeMap {
             if (update && processor != null) {
                 processor.accept(cx, cz, chunk.getSide());
             }
-            chunks.put(pos, chunk);
+            // The processor may already have stored (and modified) a chunk for this position.
+            HexBiomeChunk existing = chunks.putIfAbsent(pos, chunk);
+            if (existing != null) {
+                return existing;
+            }
         }
         return chunk;
     }

@@ -8,7 +8,6 @@ import org.betterx.bclib.interfaces.tools.AddMineableShears;
 import org.betterx.bclib.interfaces.tools.AddMineableShovel;
 import org.betterx.bclib.interfaces.tools.AddMineableSword;
 import org.betterx.bclib.worlds.together.tag.v3.CommonItemTags;
-import org.betterx.bclib.worlds.together.tag.v3.ToolTags;
 
 import net.minecraft.advancements.critereon.EnchantmentPredicate;
 import net.minecraft.advancements.critereon.ItemPredicate;
@@ -20,13 +19,14 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.world.item.Item;
-import net.minecraft.world.item.Items;
 import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.ItemLike;
 import net.minecraft.world.level.storage.loot.predicates.AnyOfCondition;
 import net.minecraft.world.level.storage.loot.predicates.LootItemCondition;
 import net.minecraft.world.level.storage.loot.predicates.MatchTool;
+import net.minecraftforge.common.ToolActions;
+import net.minecraftforge.common.loot.CanToolPerformAction;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -52,46 +52,33 @@ public final class LootTableUtil {
     }
 
     public static LootItemCondition.Builder hasShears() {
-        return anyOf(List.of(
-                MatchTool.toolMatches(ItemPredicate.Builder.item().of(Items.SHEARS)),
-                MatchTool.toolMatches(ItemPredicate.Builder.item().of(CommonItemTags.SHEARS)),
-                MatchTool.toolMatches(ItemPredicate.Builder.item().of(ToolTags.FABRIC_SHEARS))
-        ));
+        // Same condition Forge uses for vanilla shears drops; covers modded shears too.
+        return CanToolPerformAction.canToolPerformAction(ToolActions.SHEARS_DIG);
     }
 
     public static LootItemCondition.Builder hasHoe() {
-        return anyOf(List.of(
-                MatchTool.toolMatches(ItemPredicate.Builder.item().of(ItemTags.HOES)),
-                MatchTool.toolMatches(ItemPredicate.Builder.item().of(ToolTags.FABRIC_HOES))
-        ));
+        return MatchTool.toolMatches(ItemPredicate.Builder.item().of(ItemTags.HOES));
     }
 
     public static LootItemCondition.Builder correctTool(ItemLike block) {
         List<LootItemCondition.Builder> builders = new ArrayList<>();
         if (block instanceof AddMineableAxe) {
             builders.add(MatchTool.toolMatches(ItemPredicate.Builder.item().of(ItemTags.AXES)));
-            builders.add(MatchTool.toolMatches(ItemPredicate.Builder.item().of(ToolTags.FABRIC_AXES)));
         }
         if (block instanceof AddMineablePickaxe) {
             builders.add(MatchTool.toolMatches(ItemPredicate.Builder.item().of(ItemTags.PICKAXES)));
-            builders.add(MatchTool.toolMatches(ItemPredicate.Builder.item().of(ToolTags.FABRIC_PICKAXES)));
         }
         if (block instanceof AddMineableHoe) {
             builders.add(MatchTool.toolMatches(ItemPredicate.Builder.item().of(ItemTags.HOES)));
-            builders.add(MatchTool.toolMatches(ItemPredicate.Builder.item().of(ToolTags.FABRIC_HOES)));
         }
         if (block instanceof AddMineableShovel) {
             builders.add(MatchTool.toolMatches(ItemPredicate.Builder.item().of(ItemTags.SHOVELS)));
-            builders.add(MatchTool.toolMatches(ItemPredicate.Builder.item().of(ToolTags.FABRIC_SHOVELS)));
         }
         if (block instanceof AddMineableSword) {
             builders.add(MatchTool.toolMatches(ItemPredicate.Builder.item().of(ItemTags.SWORDS)));
-            builders.add(MatchTool.toolMatches(ItemPredicate.Builder.item().of(ToolTags.FABRIC_SWORDS)));
         }
         if (block instanceof AddMineableShears) {
-            builders.add(MatchTool.toolMatches(ItemPredicate.Builder.item().of(Items.SHEARS)));
-            builders.add(MatchTool.toolMatches(ItemPredicate.Builder.item().of(CommonItemTags.SHEARS)));
-            builders.add(MatchTool.toolMatches(ItemPredicate.Builder.item().of(ToolTags.FABRIC_SHEARS)));
+            builders.add(hasShears());
         }
         if (block instanceof AddMineableHammer) {
             builders.add(MatchTool.toolMatches(ItemPredicate.Builder.item().of(CommonItemTags.HAMMERS)));

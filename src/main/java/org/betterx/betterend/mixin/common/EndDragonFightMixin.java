@@ -54,7 +54,12 @@ public class EndDragonFightMixin {
 
     @Inject(method = "tryRespawn", at = @At("HEAD"), cancellable = true)
     private void be_tryRespawnDragon(CallbackInfo info) {
-        if (GeneratorOptions.replacePortal() && GeneratorOptions.hasDragonFights() && this.dragonKilled && this.respawnStage == null) {
+        if (GeneratorOptions.hasPortal()
+                && GeneratorOptions.replacePortal()
+                && GeneratorOptions.hasDragonFights()
+                && this.dragonKilled
+                && this.respawnStage == null
+                && GeneratorOptions.isBetterXEnd(level)) {
             BlockPos blockPos = portalLocation;
             if (blockPos == null) {
                 LOGGER.debug("Tried to respawn, but need to find the portal first.");

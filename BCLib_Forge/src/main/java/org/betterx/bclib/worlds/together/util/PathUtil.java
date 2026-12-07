@@ -10,12 +10,6 @@ public class PathUtil {
     public final static Path GAME_FOLDER = FMLPaths.GAMEDIR.get()
                                                            .normalize();
 
-    public final static Path MOD_FOLDER = FMLPaths.MODSDIR.get()
-                                                          .normalize();
-
-    public final static Path MOD_BAK_FOLDER = MOD_FOLDER.resolve("_bclib_deactivated")
-                                                        .normalize();
-
     /**
      * Tests if a path is a child-path.
      * <p>

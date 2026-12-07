@@ -8,6 +8,8 @@ import org.betterx.bclib.api.v2.levelgen.biomes.BCLBiome;
 import org.betterx.bclib.api.v2.levelgen.biomes.BCLBiomeRegistry;
 import org.betterx.bclib.api.v2.levelgen.biomes.BiomeAPI;
 import org.betterx.bclib.config.Configs;
+import org.betterx.bclib.api.v2.generator.map.hex.HexBiomeMap;
+import org.betterx.bclib.api.v2.generator.map.square.SquareBiomeMap;
 import org.betterx.bclib.interfaces.BiomeMap;
 import org.betterx.bclib.worlds.together.biomesource.BiomeSourceWithConfig;
 
@@ -68,6 +70,16 @@ public class BCLibEndBiomeSource extends BCLBiomeSource implements BiomeSourceWi
     private List<BiomeDecider> deciders;
 
     private BCLEndBiomeSourceConfig config;
+
+    private static final int MAP_LAND = 0;
+    private static final int MAP_VOID = 1;
+    private static final int MAP_CENTER = 2;
+    private static final int MAP_BARRENS = 3;
+    private static final BiomeLookupCache.ErosionFunction<Climate.Sampler> EROSION =
+            (sampler, x, y, z) -> sampler.erosion().compute(new DensityFunction.SinglePointContext(x, y, z));
+    // Worldgen calls getNoiseBiome from many threads at once, so each thread gets its own cache.
+    private final ThreadLocal<BiomeLookupCache<BiomePicker.ActualBiome>> lookupCache =
+            ThreadLocal.withInitial(BiomeLookupCache::new);
 
     private BCLibEndBiomeSource(
             long seed,
@@ -240,11 +252,16 @@ public class BCLibEndBiomeSource extends BCLBiomeSource implements BiomeSourceWi
     public Holder<Biome> getNoiseBiome(int biomeX, int biomeY, int biomeZ, Climate.@NotNull Sampler sampler) {
         if (!wasBound()) reloadBiomes(false);
 
+        final Holder<Biome> external = externalBiomeOrNull(biomeX, biomeY, biomeZ, sampler);
+        if (external != null) {
+            return external;
+        }
+
         if (mapLand == null || mapVoid == null || mapCenter == null || mapBarrens == null) {
             Holder<Biome> fallback = this.ownedPossibleBiomes().stream()
                                         .findFirst()
                                         .orElseGet(() -> this.possibleBiomes().stream().findFirst().orElseThrow());
-            return applyExternalBiomeSource(fallback, biomeX, biomeY, biomeZ, sampler);
+            return fallback;
         }
 
         int posX = QuartPos.toBlock(biomeX);
@@ -260,7 +277,7 @@ public class BCLibEndBiomeSource extends BCLBiomeSource implements BiomeSourceWi
             mapLand.clearCache();
             mapVoid.clearCache();
             mapCenter.clearCache();
-            mapVoid.clearCache();
+            mapBarrens.clearCache();
             for (BiomeDecider decider : deciders) {
                 decider.clearMapCache();
             }
@@ -271,7 +288,8 @@ public class BCLibEndBiomeSource extends BCLBiomeSource implements BiomeSourceWi
 
         int x = (SectionPos.blockToSectionCoord(posX) * 2 + 1) * 8;
         int z = (SectionPos.blockToSectionCoord(posZ) * 2 + 1) * 8;
-        double d = sampler.erosion().compute(new DensityFunction.SinglePointContext(x, posY, z));
+        final BiomeLookupCache<BiomePicker.ActualBiome> cache = lookupCache.get();
+        double d = cache.erosion(sampler, x, posY, z, EROSION);
         if (dist <= (long) config.innerVoidRadiusSquared) {
             suggestedType = BiomeAPI.BiomeType.END_CENTER;
         } else {
@@ -299,23 +317,48 @@ public class BCLibEndBiomeSource extends BCLBiomeSource implements BiomeSourceWi
         for (BiomeDecider decider : deciders) {
             if (decider.canProvideBiome(suggestedType)) {
                 result = decider.provideBiome(suggestedType, posX, posY, posZ);
-                if (result != null) return applyExternalBiomeSource(result.biome, biomeX, biomeY, biomeZ, sampler);
+                if (result != null) return result.biome;
             }
         }
 
         Holder<Biome> biome;
         if (suggestedType.is(BiomeAPI.BiomeType.END_CENTER)) {
-            biome = mapCenter.getBiome(posX, posY, posZ).biome;
+            biome = lookup(cache, mapCenter, MAP_CENTER, posX, posY, posZ).biome;
         } else if (suggestedType.is(BiomeAPI.BiomeType.END_VOID)) {
-            biome = mapVoid.getBiome(posX, posY, posZ).biome;
+            biome = lookup(cache, mapVoid, MAP_VOID, posX, posY, posZ).biome;
         } else if (suggestedType.is(BiomeAPI.BiomeType.END_BARRENS)) {
-            biome = mapBarrens.getBiome(posX, posY, posZ).biome;
+            biome = lookup(cache, mapBarrens, MAP_BARRENS, posX, posY, posZ).biome;
         } else {
-            biome = mapLand.getBiome(posX, posY, posZ).biome;
+            biome = lookup(cache, mapLand, MAP_LAND, posX, posY, posZ).biome;
         }
-        return applyExternalBiomeSource(biome, biomeX, biomeY, biomeZ, sampler);
+        return biome;
     }
 
+
+    private static BiomePicker.ActualBiome lookup(
+            BiomeLookupCache<BiomePicker.ActualBiome> cache,
+            BiomeMap map,
+            int mapIndex,
+            int x,
+            int y,
+            int z
+    ) {
+        if (!isColumnMap(map)) {
+            return map.getBiome(x, y, z);
+        }
+        BiomePicker.ActualBiome biome = cache.findColumn(map, mapIndex, x, z);
+        if (biome == null) {
+            biome = map.getBiome(x, y, z);
+            cache.storeColumn(map, mapIndex, x, z, biome);
+        }
+        return biome;
+    }
+
+    /** The built-in 2D maps ignore the height, so one lookup serves the whole column. */
+    private static boolean isColumnMap(BiomeMap map) {
+        final Class<?> type = map.getClass();
+        return type == HexBiomeMap.class || type == SquareBiomeMap.class;
+    }
 
     @Override
     protected Codec<? extends BiomeSource> codec() {

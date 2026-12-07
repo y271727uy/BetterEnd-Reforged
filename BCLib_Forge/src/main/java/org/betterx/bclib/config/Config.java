@@ -61,6 +61,14 @@ public abstract class Config {
         return keeper.compareAndUpdateForSync(content);
     }
 
+    /**
+     * Changes whenever a value of this config may have changed (set, reload or sync). Lets callers
+     * on hot paths cache values instead of reading them from the JSON tree every time.
+     */
+    public int revision() {
+        return keeper.getRevision();
+    }
+
     public void saveChanges() {
         this.keeper.save();
     }

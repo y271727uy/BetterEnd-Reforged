@@ -19,7 +19,10 @@ import java.util.List;
 import java.util.Map;
 
 public class IslandLayer {
-    private static final RandomSource RANDOM = new LegacyRandomSource(MHelper.RANDOM.nextLong());
+    private static final float DEFAULT_NOISE_INTENSITY = 0.2F;
+    private static final float DEFAULT_NOISE_RADIUS = 0.5F;
+    // Instances are thread-confined (see TerrainGenerator), so the scratch random can be per-instance.
+    private final RandomSource random = new LegacyRandomSource(0L);
     private final SDFRadialNoiseMap noise;
     private final SDF island;
 
@@ -30,6 +33,7 @@ public class IslandLayer {
     private final int seed;
     private int lastX = Integer.MIN_VALUE;
     private int lastZ = Integer.MIN_VALUE;
+    private int lastMaxHeight = Integer.MIN_VALUE;
     private final LayerOptions options;
 
     public IslandLayer(int seed, LayerOptions options) {
@@ -45,8 +49,8 @@ public class IslandLayer {
         SDF coneBottom = new SDFSmoothUnion().setRadius(0.02F).setSourceA(cone1).setSourceB(cone2);
         SDF coneTop = new SDFSmoothUnion().setRadius(0.02F).setSourceA(cone3).setSourceB(cone4);
         noise = (SDFRadialNoiseMap) new SDFRadialNoiseMap().setSeed(seed)
-                                                           .setRadius(0.5F)
-                                                           .setIntensity(0.2F)
+                                                           .setRadius(DEFAULT_NOISE_RADIUS)
+                                                           .setIntensity(DEFAULT_NOISE_INTENSITY)
                                                            .setSource(coneTop);
         island = new SDFSmoothUnion().setRadius(0.01F).setSourceA(noise).setSourceB(coneBottom);
     }
@@ -61,19 +65,21 @@ public class IslandLayer {
         int ix = MHelper.floor(x / options.distance);
         int iz = MHelper.floor(z / options.distance);
 
-        if (lastX != ix || lastZ != iz) {
+        // Island heights scale with maxHeight, so it is part of the cache key as well.
+        if (lastX != ix || lastZ != iz || lastMaxHeight != maxHeight) {
             lastX = ix;
             lastZ = iz;
+            lastMaxHeight = maxHeight;
             positions.clear();
             for (int pox = -1; pox < 2; pox++) {
                 int px = pox + ix;
                 for (int poz = -1; poz < 2; poz++) {
                     int pz = poz + iz;
                     if ((long) px * (long) px + (long) pz * (long) pz > options.centerDist) {
-                        RANDOM.setSeed(getSeed(px, pz));
-                        double posX = (px + RANDOM.nextFloat()) * options.distance;
-                        double posY = MHelper.randRange(options.minY, options.maxY, RANDOM) * maxHeight;
-                        double posZ = (pz + RANDOM.nextFloat()) * options.distance;
+                        random.setSeed(getSeed(px, pz));
+                        double posX = (px + random.nextFloat()) * options.distance;
+                        double posY = MHelper.randRange(options.minY, options.maxY, random) * maxHeight;
+                        double posZ = (pz + random.nextFloat()) * options.distance;
                         if (density.eval(posX * 0.01, posZ * 0.01) > options.coverage) {
                             positions.add(new BlockPos((int) posX, (int) posY, (int) posZ));
                         }
@@ -83,9 +89,10 @@ public class IslandLayer {
 
             int centerSize = GeneratorOptions.getIslandDistChunk();
             int innerVoidRadiusSqr = GeneratorOptions.getIslandDistBlockSqr();
-            if (TerrainGenerator.config != null) {
-                centerSize = TerrainGenerator.config.centerBiomesSize;
-                innerVoidRadiusSqr = TerrainGenerator.config.innerVoidRadiusSquared;
+            final var endConfig = TerrainGenerator.config;
+            if (endConfig != null) {
+                centerSize = endConfig.centerBiomesSize;
+                innerVoidRadiusSqr = endConfig.innerVoidRadiusSquared;
             }
             if (GeneratorOptions.hasCentralIsland() && Math.abs(ix) < centerSize && Math.abs(iz) < centerSize) {
                 int count = positions.size();
@@ -111,8 +118,8 @@ public class IslandLayer {
             if (pos.getX() == 0 && pos.getZ() == 0) {
                 island = new SDFScale().setScale(1.3F).setSource(this.island);
             } else {
-                RANDOM.setSeed(getSeed(pos.getX(), pos.getZ()));
-                island = new SDFScale().setScale(RANDOM.nextFloat() + 0.5F).setSource(this.island);
+                random.setSeed(getSeed(pos.getX(), pos.getZ()));
+                island = new SDFScale().setScale(random.nextFloat() + 0.5F).setSource(this.island);
             }
             islands.put(pos, island);
         }
@@ -138,6 +145,9 @@ public class IslandLayer {
     }
 
     public float getDensity(double x, double y, double z) {
+        // Land checks must not inherit the height-dependent noise left behind by density sampling.
+        noise.setIntensity(DEFAULT_NOISE_INTENSITY);
+        noise.setRadius(DEFAULT_NOISE_RADIUS);
         return -calculateSDF(x, y, z);
     }
 
@@ -163,39 +173,4 @@ public class IslandLayer {
         SDF sdf = new SDFCappedCone().setHeight(hh).setRadius1(radiusBottom).setRadius2(radiusTop);
         return new SDFTranslate().setTranslate(0, minY + hh, 0).setSource(sdf);
     }
-
-    /*private static NativeImage loadMap(String path) {
-        InputStream stream = IslandLayer.class.getResourceAsStream(path);
-        if (stream != null) {
-            try {
-                NativeImage map = NativeImage.read(stream);
-                stream.close();
-                return map;
-            }
-            catch (IOException e) {
-                BetterEnd.LOGGER.warning(e.getMessage());
-            }
-        }
-        return null;
-    }*/
-
-    /*static {
-        NativeImage map = loadMap("/assets/" + BetterEnd.MOD_ID + "/textures/heightmaps/mountain_1.png");
-
-        SDF cone1 = makeCone(0, 0.4F, 0.2F, -0.3F);
-        SDF cone2 = makeCone(0.4F, 0.5F, 0.1F, -0.1F);
-        SDF cone3 = makeCone(0.5F, 0.45F, 0.03F, 0.0F);
-        SDF cone4 = makeCone(0.45F, 0, 0.02F, 0.03F);
-
-        SDF coneBottom = new SDFSmoothUnion().setRadius(0.02F).setSourceA(cone1).setSourceB(cone2);
-        SDF coneTop = new SDFSmoothUnion().setRadius(0.02F).setSourceA(cone3).setSourceB(cone4);
-
-        SDF map1 = new SDFHeightmap().setMap(map).setIntensity(0.3F).setSource(coneTop);
-        NOISE = (SDFRadialNoiseMap) new SDFRadialNoiseMap().setSource(coneTop);
-
-        ISLAND = new SDF[] {
-            new SDFSmoothUnion().setRadius(0.01F).setSourceA(coneTop).setSourceB(coneBottom),
-            new SDFSmoothUnion().setRadius(0.01F).setSourceA(map1).setSourceB(coneBottom)
-        };
-    }*/
 }

@@ -40,7 +40,6 @@ import net.minecraft.world.level.levelgen.feature.Feature;
 import net.minecraft.world.level.levelgen.placement.PlacedFeature;
 
 import org.betterx.bclib.api.v2.generator.NetherBiomesHelper;
-import org.betterx.bclib.api.v2.generator.TheEndBiomesHelper;
 
 import com.google.common.base.Suppliers;
 import com.google.common.collect.ImmutableList;
@@ -153,44 +152,10 @@ public class BiomeAPI {
         public static final BiomeType END_VOID = new BiomeType("END_VOID", END);
         public static final BiomeType END_CENTER = new BiomeType("END_CENTER", END);
         public static final BiomeType END_BARRENS = new BiomeType("END_BARRENS", END);
-        public static final BiomeType BCL_END_LAND = new BiomeType("BCL_END_LAND", END_LAND, (biome, ignored) -> {
-            float weight = biome.settings.getGenChance();
-            ResourceKey<Biome> key = biome.getBiomeKey();
-
-            if (biome.isEdgeBiome()) {
-                ResourceKey<Biome> parentKey = biome.getParentBiome().getBiomeKey();
-                TheEndBiomesHelper.addMidlandsBiome(parentKey, key, weight);
-            } else {
-                TheEndBiomesHelper.addHighlandsBiome(key, weight);
-            }
-        });
-        public static final BiomeType BCL_END_VOID = new BiomeType("BCL_END_VOID", END_VOID, (biome, ignored) -> {
-            float weight = biome.settings.getGenChance();
-            ResourceKey<Biome> key = biome.getBiomeKey();
-            if (!biome.isEdgeBiome()) {
-                TheEndBiomesHelper.addSmallIslandsBiome(key, weight);
-            }
-        });
-        public static final BiomeType BCL_END_CENTER = new BiomeType("BCL_END_CENTER", END_CENTER, (biome, ignored) -> {
-            float weight = biome.settings.getGenChance();
-            ResourceKey<Biome> key = biome.getBiomeKey();
-            if (!biome.isEdgeBiome()) {
-                TheEndBiomesHelper.addMainIslandBiome(key, weight);
-            }
-        });
-
-        public static final BiomeType BCL_END_BARRENS = new BiomeType(
-                "BCL_END_BARRENS",
-                END_BARRENS,
-                (biome, highlandBiome) -> {
-                    float weight = biome.settings.getGenChance();
-                    ResourceKey<Biome> key = biome.getBiomeKey();
-                    if (!biome.isEdgeBiome()) {
-                        ResourceKey<Biome> parentKey = highlandBiome.getBiomeKey();
-                        TheEndBiomesHelper.addBarrensBiome(parentKey, key, weight);
-                    }
-                }
-        );
+        public static final BiomeType BCL_END_LAND = new BiomeType("BCL_END_LAND", END_LAND);
+        public static final BiomeType BCL_END_VOID = new BiomeType("BCL_END_VOID", END_VOID);
+        public static final BiomeType BCL_END_CENTER = new BiomeType("BCL_END_CENTER", END_CENTER);
+        public static final BiomeType BCL_END_BARRENS = new BiomeType("BCL_END_BARRENS", END_BARRENS);
 
         public final BiomeType parentOrNull;
         private final String name;
@@ -348,49 +313,32 @@ public class BiomeAPI {
 
     /**
      * Register {@link BCLBiome} instance and its {@link Biome} if necessary.
-     * After that biome will be added to BCLib End Biome Generator and into Fabric Biome API as a land biome (will generate only on islands).
+     * After that biome will be added to the BCLib End Biome Generator as a land biome (will generate only on islands).
      *
      * @param biome {@link BCLBiome}
      * @return {@link BCLBiome}
      */
     static BCLBiome registerEndLandBiome(BootstapContext<Biome> bootstrapContext, BCLBiome biome) {
         registerBuiltinBiomeAndOverrideIntendedDimension(bootstrapContext, biome, BiomeType.BCL_END_LAND);
-
-        float weight = biome.settings.getGenChance();
-        ResourceKey<Biome> key = biome.getBiomeKey();
-
-        if (biome.isEdgeBiome()) {
-            ResourceKey<Biome> parentKey = biome.getParentBiome().getBiomeKey();
-            TheEndBiomesHelper.addMidlandsBiome(parentKey, key, weight);
-        } else {
-            TheEndBiomesHelper.addHighlandsBiome(key, weight);
-        }
-
         return biome;
     }
 
 
     /**
      * Register {@link BCLBiome} instance and its {@link Biome} if necessary.
-     * After that biome will be added to BCLib End Biome Generator and into Fabric Biome API as a void biome (will generate only in the End void - between islands).
+     * After that biome will be added to the BCLib End Biome Generator as a void biome (will generate only in the End void - between islands).
      *
      * @param biome {@link BCLBiome}
      * @return {@link BCLBiome}
      */
     static BCLBiome registerEndVoidBiome(BootstapContext<Biome> bootstrapContext, BCLBiome biome) {
         registerBuiltinBiomeAndOverrideIntendedDimension(bootstrapContext, biome, BiomeType.BCL_END_VOID);
-
-        float weight = biome.settings.getGenChance();
-        ResourceKey<Biome> key = biome.getBiomeKey();
-        if (!biome.isEdgeBiome()) {
-            TheEndBiomesHelper.addSmallIslandsBiome(key, weight);
-        }
         return biome;
     }
 
     /**
      * Register {@link BCLBiome} instance and its {@link Biome} if necessary.
-     * After that biome will be added to BCLib End Biome Generator and into Fabric Biome API as a center island
+     * After that biome will be added to the BCLib End Biome Generator as a center island
      * biome (will generate only on the center island).
      *
      * @param biome {@link BCLBiome}
@@ -398,18 +346,12 @@ public class BiomeAPI {
      */
     static BCLBiome registerEndCenterBiome(BootstapContext<Biome> bootstrapContext, BCLBiome biome) {
         registerBuiltinBiomeAndOverrideIntendedDimension(bootstrapContext, biome, BiomeType.BCL_END_CENTER);
-
-        float weight = biome.settings.getGenChance();
-        ResourceKey<Biome> key = biome.getBiomeKey();
-        if (!biome.isEdgeBiome()) {
-            TheEndBiomesHelper.addMainIslandBiome(key, weight);
-        }
         return biome;
     }
 
     /**
      * Register {@link BCLBiome} instance and its {@link Biome} if necessary.
-     * After that biome will be added to BCLib End Biome Generator and into Fabric Biome API as a barrens island
+     * After that biome will be added to the BCLib End Biome Generator as a barrens island
      * biome (will generate on the edge of midland biomes on the larger islands).
      *
      * @param biome {@link BCLBiome}
@@ -421,20 +363,13 @@ public class BiomeAPI {
             BCLBiome biome
     ) {
         registerBuiltinBiomeAndOverrideIntendedDimension(bootstrapContext, biome, BiomeType.BCL_END_BARRENS);
-
-        float weight = biome.settings.getGenChance();
-        ResourceKey<Biome> key = biome.getBiomeKey();
-        if (!biome.isEdgeBiome()) {
-            ResourceKey<Biome> parentKey = highlandBiome.getBiomeKey();
-            TheEndBiomesHelper.addBarrensBiome(parentKey, key, weight);
-        }
         return biome;
     }
 
 
     /**
      * Register {@link BCLBiome} instance and its {@link Biome} if necessary.
-     * After that biome will be added to BCLib Nether Biome Generator and into Fabric Biome API.
+     * After that biome will be added to the BCLib Nether Biome Generator.
      *
      * @param bclBiome {@link BCLBiome}
      * @return {@link BCLBiome}
@@ -456,6 +391,10 @@ public class BiomeAPI {
      * @return {@link BCLBiome} or {@code BiomeAPI.EMPTY_BIOME}.
      */
     public static BCLBiome getRenderBiome(Biome biome) {
+        if (biome == null) {
+            // The cache is a concurrent map, which rejects null keys.
+            return BCLBiomeRegistry.EMPTY_BIOME;
+        }
         BCLBiome endBiome = InternalBiomeAPI.CLIENT.get(biome);
         if (endBiome == null) {
             var acc = WorldBootstrap.getLastRegistryAccessOrElseBuiltin();

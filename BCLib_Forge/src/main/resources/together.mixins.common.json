@@ -7,7 +7,7 @@
   "mixins": [
     "DedicatedServerPropertiesMixin", "DiggerItemAccessor", "MainMixin",
     "MinecraftServerMixin", "MinecraftServerMixinLate", "NoiseBasedChunkGeneratorMixin",
-    "NoiseGeneratorSettingsMixin", "RegistryDataLoaderMixin", "TagLoaderMixin",
+    "RegistryDataLoaderMixin", "TagLoaderMixin",
     "VanillaRegistriesMixin", "WorldLoaderMixin", "WorldPresetAccessor",
     "WorldPresetMixin", "WorldStem_Mixin"
   ],

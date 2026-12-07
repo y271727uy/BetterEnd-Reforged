@@ -13,22 +13,14 @@ import org.spongepowered.asm.mixin.injection.ModifyArg;
 @Mixin(ModelBakery.class)
 public abstract class ModelLoaderMixin {
     @ModifyArg(method = "loadModel", at = @At(value = "INVOKE", target = "Lnet/minecraft/resources/FileToIdConverter;idToFile(Lnet/minecraft/resources/ResourceLocation;)Lnet/minecraft/resources/ResourceLocation;"))
-    public ResourceLocation be_switchModelOnLoad(ResourceLocation loc) {
-        //this should allways be a block state, as it is supplied a BLOCKSTATE_LISTER
-        if (GeneratorOptions.changeChorusPlant() && be_changeModel(loc)) {
-            String path = loc.getPath().replace("chorus", "custom_chorus");
-            return BetterEnd.makeID(path);
+    private ResourceLocation be_switchModelOnLoad(ResourceLocation id) {
+        if (!GeneratorOptions.changeChorusPlant() || !id.getNamespace().equals("minecraft")) {
+            return id;
         }
-        return loc;
-    }
-
-    private boolean be_changeModel(ResourceLocation id) {
-        if (id.getNamespace().equals("minecraft")) {
-            if (id.getPath().contains("chorus") && !id.getPath().contains("custom_")) {
-                return true;
-            }
-            return false;
-        }
-        return false;
+        return switch (id.getPath()) {
+            case "chorus_flower" -> BetterEnd.makeID("custom_chorus_flower");
+            case "chorus_plant" -> BetterEnd.makeID("custom_chorus_plant");
+            default -> id;
+        };
     }
 }

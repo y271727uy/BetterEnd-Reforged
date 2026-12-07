@@ -17,7 +17,7 @@ import com.google.common.collect.Maps;
 import java.util.Map;
 
 public class ThresholdCondition extends SurfaceNoiseCondition {
-    private static final Map<Long, Context> NOISES = Maps.newHashMap();
+    private static final Map<Long, Context> NOISES = Maps.newConcurrentMap();
     public static final Codec<ThresholdCondition> CODEC = RecordCodecBuilder.create(instance -> instance
             .group(
                     Codec.LONG.fieldOf("seed").forGetter(p -> p.noiseContext.seed),
@@ -47,13 +47,14 @@ public class ThresholdCondition extends SurfaceNoiseCondition {
     public boolean test(SurfaceRulesContextAccessor context) {
         final double x = context.getBlockX() * scaleX;
         final double z = context.getBlockZ() * scaleZ;
-        if (noiseContext.lastX == x && noiseContext.lastZ == z)
-            return noiseContext.lastValue + range.sample(noiseContext.random) > threshold;
+        final double[] last = noiseContext.last.get();
+        if (last[0] == x && last[1] == z)
+            return last[2] + range.sample(noiseContext.random) > threshold;
         double value = noiseContext.noise.eval(x, z);
 
-        noiseContext.lastX = x;
-        noiseContext.lastZ = z;
-        noiseContext.lastValue = value;
+        last[0] = x;
+        last[1] = z;
+        last[2] = value;
         return value + range.sample(noiseContext.random) > threshold;
     }
 
@@ -67,9 +68,11 @@ public class ThresholdCondition extends SurfaceNoiseCondition {
         public final RandomSource random;
         public final long seed;
 
-        public double lastX = Integer.MIN_VALUE;
-        public double lastZ = Integer.MIN_VALUE;
-        public double lastValue = 0;
+        // Last sampled x, z and noise value. Surface rules run on every worldgen thread at once and
+        // one Context is shared by all conditions with the same seed, so the cache is per thread.
+        final ThreadLocal<double[]> last = ThreadLocal.withInitial(
+                () -> new double[]{Integer.MIN_VALUE, Integer.MIN_VALUE, 0}
+        );
 
         Context(long seed) {
             this.seed = seed;

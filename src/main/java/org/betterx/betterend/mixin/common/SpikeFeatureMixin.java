@@ -38,7 +38,7 @@ public class SpikeFeatureMixin {
             FeaturePlaceContext<SpikeConfiguration> featurePlaceContext,
             CallbackInfoReturnable<Boolean> info
     ) {
-        if (!GeneratorOptions.hasPillars()) {
+        if (!GeneratorOptions.hasPillars() && GeneratorOptions.isBetterXEnd(featurePlaceContext.level().getLevel())) {
             info.setReturnValue(false);
         }
     }
@@ -51,15 +51,18 @@ public class SpikeFeatureMixin {
             SpikeFeature.EndSpike spike,
             CallbackInfo info
     ) {
+        if (!GeneratorOptions.replacePillars() || !GeneratorOptions.isBetterXEnd(world.getLevel())) {
+            return;
+        }
         int x = spike.getCenterX();
         int z = spike.getCenterZ();
         int radius = spike.getRadius();
-        int minY = 0;
+        int minY;
 
         long lx = x;
         long lz = z;
         if (lx * lx + lz * lz < 10000) {
-            String pillarID = String.format("%d_%d", x, z);
+            String pillarID = x + "_" + z;
             CompoundTag pillar = WorldConfig.getCompoundTag(BetterEnd.MOD_ID, "pillars");
             boolean haveValue = pillar.contains(pillarID);
             minY = haveValue
@@ -73,10 +76,9 @@ public class SpikeFeatureMixin {
             minY = world.getChunk(x >> 4, z >> 4).getHeight(Types.WORLD_SURFACE, x & 15, z);
         }
 
-        GeneratorOptions.setDirectSpikeHeight();
         int maxY = minY + spike.getHeight() - 64;
 
-        if (GeneratorOptions.replacePillars() && be_radiusInRange(radius)) {
+        if (be_radiusInRange(radius)) {
             radius--;
             StructureTemplate base = EndStructureHelper.readStructure(BetterEnd.makeID("pillars/pillar_base_" + radius));
             StructureTemplate top = EndStructureHelper.readStructure(BetterEnd.makeID("pillars/pillar_top_" + radius + (

@@ -1,0 +1,8 @@
+{
+  "replace": false,
+  "values": [
+    "#forge:ingots/thallasium",
+    "#forge:ingots/terminite",
+    "#forge:ingots/aeternium"
+  ]
+}

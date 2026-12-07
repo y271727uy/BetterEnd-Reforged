@@ -6,15 +6,12 @@
   "refmap": "betterend.refmap.json",
   "client": [
     "AbstractSoundInstanceAccessor",
-    "ArmorStandRendererMixin",
     "BiomeColorsMixin",
     "CapeLayerMixin",
     "GameRendererMixin",
-    "HumanoidMobRendererMixin",
     "MinecraftClientMixin",
     "ModelLoaderMixin",
-    "MusicTrackerMixin",
-    "PlayerRendererMixin"
+    "MusicTrackerMixin"
   ],
   "injectors": {
     "defaultRequire": 1

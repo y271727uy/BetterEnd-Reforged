@@ -28,7 +28,9 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.ChunkAccess;
+import net.minecraft.world.level.chunk.ChunkGenerator;
 import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator;
 import net.minecraft.world.level.levelgen.feature.FeaturePlaceContext;
 import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConfiguration;
 
@@ -47,6 +49,7 @@ public class SmallEndIslandFeature extends DefaultFeature {
     private static final OpenSimplexNoise UNDERSIDE_PATCH = new OpenSimplexNoise(0x5A9C_1DE5L);
     private static final double PATCH_FREQ = 0.14;
     private static final double PATCH_THRESHOLD = 0.05;
+    private static final int DEFAULT_TERRAIN_HEIGHT = 128;
 
     @Override
     public boolean place(FeaturePlaceContext<NoneFeatureConfiguration> context) {
@@ -60,7 +63,7 @@ public class SmallEndIslandFeature extends DefaultFeature {
         boolean flowerIslets = world.getBiome(center).is(EndBiomes.FLOWER_ISLETS);
         Island island = baseIsland.withVariant(flowerIslets);
         Geometry geometry = island.geometry();
-        if (!canGenerate(island)) {
+        if (!canGenerate(island, terrainHeight(context.chunkGenerator()))) {
             return false;
         }
 
@@ -106,9 +109,19 @@ public class SmallEndIslandFeature extends DefaultFeature {
         }).setSource(scaled);
     }
 
-    public static boolean canGenerate(Island island) {
+    public static boolean canGenerate(Island island, int terrainHeight) {
         int radius = Math.round(island.geometry().radius());
-        return !overlapsNativeLand(island.centerX(), island.centerZ(), radius);
+        return !overlapsNativeLand(island.centerX(), island.centerZ(), radius, terrainHeight);
+    }
+
+    /**
+     * Height the terrain noise is generated with. Has to match what the biome source and
+     * {@link TerrainGenerator#fillTerrainDensity} use, because land checks are cached per column.
+     */
+    private static int terrainHeight(ChunkGenerator generator) {
+        return generator instanceof NoiseBasedChunkGenerator noise
+                ? noise.generatorSettings().value().noiseSettings().height()
+                : DEFAULT_TERRAIN_HEIGHT;
     }
 
     public static BlockPos anchorToward(Island source, Island target) {
@@ -243,10 +256,10 @@ public class SmallEndIslandFeature extends DefaultFeature {
         return new SDFTranslate().setTranslate(0, minY + halfHeight, 0).setSource(cone);
     }
 
-    private static boolean overlapsNativeLand(int blockX, int blockZ, int radius) {
+    private static boolean overlapsNativeLand(int blockX, int blockZ, int radius, int terrainHeight) {
         int[][] probes = {{0, 0}, {radius, 0}, {-radius, 0}, {0, radius}, {0, -radius}};
         for (int[] probe : probes) {
-            if (TerrainGenerator.isLand((blockX + probe[0]) >> 2, (blockZ + probe[1]) >> 2, 128)) {
+            if (TerrainGenerator.isLand((blockX + probe[0]) >> 2, (blockZ + probe[1]) >> 2, terrainHeight)) {
                 return true;
             }
         }

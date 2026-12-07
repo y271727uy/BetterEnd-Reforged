@@ -224,8 +224,6 @@ public class BlockFixer {
     }
 
     private static void setWithoutUpdate(LevelAccessor world, BlockPos pos, BlockState state) {
-        synchronized (world) {
-            BlocksHelper.setWithoutUpdate(world, pos, state);
-        }
+        BlocksHelper.setWithoutUpdate(world, pos, state);
     }
 }

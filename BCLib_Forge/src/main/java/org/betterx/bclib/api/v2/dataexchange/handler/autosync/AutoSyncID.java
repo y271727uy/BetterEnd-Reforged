@@ -53,6 +53,10 @@ public class AutoSyncID {
         }
     }
 
+    /**
+     * Wire format of a mod jar request. Mod jars are no longer transferred; the type is kept so a
+     * request from another client still deserializes without misaligning the rest of the packet.
+     */
     static class ForModFileRequest extends AutoSyncID {
         public final static String UNIQUE_ID = "bclib::MOD";
         private final String version;

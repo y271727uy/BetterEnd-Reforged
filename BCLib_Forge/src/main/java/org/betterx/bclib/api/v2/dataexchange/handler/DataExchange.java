@@ -83,25 +83,6 @@ abstract public class DataExchange {
         api.initServerSide();
     }
 
-
-    /**
-     * Automatically called before the player enters the world.
-     * <p>
-     * This is automatically called by BCLib. It will send all {@link DataHandler}-Objects that have {@link DataHandlerDescriptor#sendBeforeEnter} set to*
-     * {@code true},
-     */
-    @OnlyIn(Dist.CLIENT)
-    public static void sendOnEnter() {
-        getInstance().descriptors.forEach((desc) -> {
-            if (desc.sendBeforeEnter) {
-                BaseDataHandler h = desc.JOIN_INSTANCE.get();
-                if (!h.getOriginatesOnServer()) {
-                    getInstance().client.sendToServer(h);
-                }
-            }
-        });
-    }
-
     @SubscribeEvent
     public static void onPlayerLoggedIn(PlayerEvent.PlayerLoggedInEvent event) {
         DataExchange api = getInstance();

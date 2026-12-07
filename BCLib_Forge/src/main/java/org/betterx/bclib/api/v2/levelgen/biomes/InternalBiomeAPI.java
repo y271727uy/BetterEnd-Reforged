@@ -51,7 +51,8 @@ public class InternalBiomeAPI {
             "OTHER_END_BARRENS",
             BiomeAPI.BiomeType.END_BARRENS
     );
-    static final Map<Biome, BCLBiome> CLIENT = Maps.newHashMap();
+    // Read and filled by the render thread, cleared by the (integrated) server thread on world load.
+    static final Map<Biome, BCLBiome> CLIENT = Maps.newConcurrentMap();
     static final Map<Holder<PlacedFeature>, Integer> FEATURE_ORDER = Maps.newHashMap();
 
     static final Map<HolderGetter<Biome>, AtomicInteger> BIOME_ADDITIONS = Maps.newHashMap();
@@ -100,10 +101,6 @@ public class InternalBiomeAPI {
      */
     public static void prepareNewLevel() {
         BIOMES_TO_SORT.clear();
-    }
-
-    @Deprecated
-    public static void loadFabricAPIBiomes() {
     }
 
     /**
@@ -161,7 +158,7 @@ public class InternalBiomeAPI {
 
     /**
      * Register {@link BCLBiome} wrapper for {@link Biome}.
-     * After that biome will be added to BCLib End Biome Generator and into Fabric Biome API as a land biome (will generate only on islands).
+     * After that biome will be added to BCLib End Biome Generator as a land biome (will generate only on islands).
      *
      * @param biomeKey The source biome to wrap
      * @return {@link BCLBiome}
@@ -172,7 +169,7 @@ public class InternalBiomeAPI {
 
     /**
      * Register {@link BCLBiome} wrapper for {@link Biome}.
-     * After that biome will be added to BCLib End Biome Generator and into Fabric Biome API as a land biome (will generate only on islands).
+     * After that biome will be added to BCLib End Biome Generator as a land biome (will generate only on islands).
      *
      * @param biomeKey  The source biome to wrap
      * @param genChance generation chance. If &lt;0 the default genChance is used
@@ -229,7 +226,7 @@ public class InternalBiomeAPI {
 
     /**
      * Register {@link BCLBiome} wrapper for {@link Biome}.
-     * After that biome will be added to BCLib End Biome Generator and into Fabric Biome API as a land biome (will generate only on islands).
+     * After that biome will be added to BCLib End Biome Generator as a land biome (will generate only on islands).
      *
      * @param biomeKey The source biome to wrap
      * @return {@link BCLBiome}
@@ -251,9 +248,9 @@ public class InternalBiomeAPI {
     /**
      * The BCLBiomeSource keeps track of Modifications that happen after the BiomeSource was initialized.
      * This appears to happen especially for new Worlds where the Biome Source is deserialized
-     * when the WolrdPreset registry is built for the CreateScreen. However Farbic Biomes are not yet
+     * when the WorldPreset registry is built for the CreateScreen. However some modded biomes are not yet
      * added to the biomeRegistry at this stage.
-     * The counter is incremented in the DynamicRegistrySetupCallback.EVENT for the Biome Registry
+     * The counter is incremented whenever biomes are added to the Biome Registry
      *
      * @param registry The registry you want to check
      * @return The current number of additions since the world creation was started

@@ -1,7 +1,5 @@
 package org.betterx.betterend.mixin.common;
 
-import org.betterx.betterend.portal.TravelerState;
-import org.betterx.betterend.portal.TravelingEntity;
 import org.betterx.betterend.world.generator.GeneratorOptions;
 
 import com.mojang.authlib.GameProfile;
@@ -28,22 +26,14 @@ public abstract class ServerPlayerMixin extends Player {
 
     @Inject(method = "createEndPlatform", at = @At("HEAD"), cancellable = true)
     private void be_createEndSpawnPlatform(ServerLevel world, BlockPos centerPos, CallbackInfo info) {
-        if (!GeneratorOptions.generateObsidianPlatform()) {
+        if (!GeneratorOptions.generateObsidianPlatform() && GeneratorOptions.isBetterXEnd(world)) {
             info.cancel();
-        }
-    }
-
-    @Inject(method = "tick", at = @At("TAIL"))
-    private void be_portalTick(CallbackInfo info) {
-        TravelerState state = ((TravelingEntity) this).be_getTravelerState();
-        if (state != null) {
-            state.portalTick();
         }
     }
 
     @Inject(method = "findDimensionEntryPoint", at = @At("HEAD"), cancellable = true)
     protected void be_getTeleportTarget(ServerLevel destination, CallbackInfoReturnable<PortalInfo> info) {
-        if (GeneratorOptions.changeSpawn() && destination.dimension() == Level.END) {
+        if (GeneratorOptions.changeSpawn() && GeneratorOptions.isBetterXEnd(destination)) {
             BlockPos spawn = GeneratorOptions.getSpawn();
             Vec3 pos = new Vec3(spawn.getX() + 0.5, spawn.getY(), spawn.getZ() + 0.5);
             info.setReturnValue(new PortalInfo(pos, Vec3.ZERO, 90.0F, 0.0F));

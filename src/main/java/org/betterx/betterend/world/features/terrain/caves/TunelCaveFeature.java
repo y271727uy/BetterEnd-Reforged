@@ -128,7 +128,8 @@ public class TunelCaveFeature extends EndCaveFeature {
         final RandomSource random = featureConfig.random();
         final BlockPos pos = featureConfig.origin();
         final WorldGenLevel world = featureConfig.level();
-        if (pos.getX() * pos.getX() + pos.getZ() * pos.getZ() <= 2500) {
+        // long math: with int, coordinates beyond ~46k blocks overflow and skip caves there.
+        if ((long) pos.getX() * pos.getX() + (long) pos.getZ() * pos.getZ() <= 2500) {
             return false;
         }
 

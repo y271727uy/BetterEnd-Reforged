@@ -9,6 +9,8 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.ShearsItem;
+import net.minecraftforge.common.Tags;
+import net.minecraftforge.common.ToolActions;
 
 public class BaseShearsItem extends ShearsItem {
     public BaseShearsItem(Properties properties) {
@@ -16,7 +18,11 @@ public class BaseShearsItem extends ShearsItem {
     }
 
     public static boolean isShear(ItemStack tool) {
-        return tool.is(Items.SHEARS) | tool.is(CommonItemTags.SHEARS) || TagManager.isToolWithMineableTag(
+        return tool.is(Items.SHEARS)
+                || tool.canPerformAction(ToolActions.SHEARS_DIG)
+                || tool.is(Tags.Items.SHEARS)
+                || tool.is(CommonItemTags.SHEARS)
+                || TagManager.isToolWithMineableTag(
                 tool,
                 MineableTags.SHEARS
         );

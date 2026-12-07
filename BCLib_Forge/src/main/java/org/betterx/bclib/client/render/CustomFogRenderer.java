@@ -30,8 +30,34 @@ public class CustomFogRenderer {
     private static float fogStart = 0;
     private static float fogEnd = 192;
 
+    // setupFog runs several times per frame. Reading the config walks its JSON tree each time, so
+    // keep the values and re-read them only when the config changed.
+    private static int settingsRevision = -1;
+    private static boolean customFogEnabled;
+    private static float fogDensityScale;
+    private static boolean netherThickFog;
+
+    // The "no custom fog here" check samples 9 biomes. Keep the answer until the camera moves to
+    // another block or the level changes; refresh once a second so chunks loading in are noticed.
+    private static final int IGNORE_AREA_REFRESH_TICKS = 20;
+    private static WeakReference<Level> ignoreLevel = new WeakReference<>(null);
+    private static int ignoreX, ignoreY, ignoreZ;
+    private static long ignoreTime = Long.MIN_VALUE;
+    private static boolean ignoreResult;
+
+    private static void refreshSettings() {
+        final int revision = Configs.CLIENT_CONFIG.revision();
+        if (revision != settingsRevision) {
+            customFogEnabled = Configs.CLIENT_CONFIG.renderCustomFog();
+            fogDensityScale = Configs.CLIENT_CONFIG.fogDensity();
+            netherThickFog = Configs.CLIENT_CONFIG.netherThickFog();
+            settingsRevision = revision;
+        }
+    }
+
     public static boolean applyFogDensity(Camera camera, float viewDistance, boolean thickFog) {
-        if (!Configs.CLIENT_CONFIG.renderCustomFog()) {
+        refreshSettings();
+        if (!customFogEnabled) {
             return false;
         }
 
@@ -42,7 +68,7 @@ public class CustomFogRenderer {
         }
         Entity entity = camera.getEntity();
 
-        if (!isForcedDimension(entity.level()) && shouldIgnoreArea(
+        if (!isForcedDimension(entity.level()) && shouldIgnoreAreaCached(
                 entity.level(),
                 (int) entity.getX(),
                 (int) entity.getEyeY(),
@@ -57,7 +83,7 @@ public class CustomFogRenderer {
                 entity.getX(),
                 entity.getEyeY(),
                 entity.getZ()
-        ) * Configs.CLIENT_CONFIG.fogDensity();
+        ) * fogDensityScale;
         BackgroundInfo.fogDensity = fog;
 
         if (thickFog(thickFog, entity.level())) {
@@ -98,13 +124,30 @@ public class CustomFogRenderer {
             return false;
         }
         if (level.dimension() == Level.NETHER) {
-            return Configs.CLIENT_CONFIG.netherThickFog();
+            return netherThickFog;
         }
         return true;
     }
 
     private static boolean isForcedDimension(Level level) {
         return level.dimension() == Level.END || level.dimension() == Level.NETHER;
+    }
+
+    private static boolean shouldIgnoreAreaCached(Level level, int x, int y, int z) {
+        final long time = level.getGameTime();
+        if (ignoreLevel.get() != level
+                || x != ignoreX || y != ignoreY || z != ignoreZ
+                || time - ignoreTime >= IGNORE_AREA_REFRESH_TICKS || time < ignoreTime) {
+            ignoreResult = shouldIgnoreArea(level, x, y, z);
+            if (ignoreLevel.get() != level) {
+                ignoreLevel = new WeakReference<>(level);
+            }
+            ignoreX = x;
+            ignoreY = y;
+            ignoreZ = z;
+            ignoreTime = time;
+        }
+        return ignoreResult;
     }
 
     private static boolean shouldIgnoreArea(Level level, int x, int y, int z) {

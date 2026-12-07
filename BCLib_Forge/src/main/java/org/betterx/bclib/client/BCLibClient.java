@@ -4,12 +4,12 @@ import org.betterx.bclib.BCLib;
 import org.betterx.bclib.api.v2.ModIntegrationAPI;
 import org.betterx.bclib.api.v2.PostInitAPI;
 import org.betterx.bclib.api.v2.dataexchange.DataExchangeAPI;
-import org.betterx.bclib.client.models.CustomModelBakery;
 import org.betterx.bclib.client.textures.AtlasSetManager;
 import org.betterx.bclib.client.textures.SpriteLister;
 import org.betterx.bclib.config.Configs;
 import org.betterx.bclib.interfaces.AirSelectionItem;
 import org.betterx.bclib.interfaces.CustomColorProvider;
+import org.betterx.bclib.interfaces.SurvivesOnSpecialGround;
 import org.betterx.bclib.recipes.AlloyingRecipe;
 import org.betterx.bclib.recipes.AnvilRecipe;
 import org.betterx.bclib.worlds.together.WorldsTogether;
@@ -21,6 +21,7 @@ import net.minecraft.client.renderer.RenderType;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.util.FastColor;
+import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
@@ -34,28 +35,20 @@ import net.minecraftforge.client.event.RegisterColorHandlersEvent;
 import net.minecraftforge.client.event.RegisterRecipeBookCategoriesEvent;
 import net.minecraftforge.client.event.RenderLevelStageEvent;
 import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.event.entity.player.ItemTooltipEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent;
 
 @Mod.EventBusSubscriber(modid = BCLib.MOD_ID, bus = Mod.EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
 public class BCLibClient {
-    private static CustomModelBakery modelBakery;
-
-    public static CustomModelBakery lazyModelbakery() {
-        if (modelBakery == null) {
-            modelBakery = new CustomModelBakery();
-        }
-        return modelBakery;
-    }
-
     @SubscribeEvent
     public static void onClientSetup(FMLClientSetupEvent event) {
-        modelBakery = lazyModelbakery();
         event.enqueueWork(() -> {
             ModIntegrationAPI.registerAll();
             DataExchangeAPI.prepareClientside();
             PostInitAPI.postInit(true);
+            MinecraftForge.EVENT_BUS.addListener(BCLibClient::onBlockItemTooltip);
 
             WorldsTogether.SURPRESS_EXPERIMENTAL_DIALOG = Configs.CLIENT_CONFIG.suppressExperimentalDialog();
 
@@ -65,6 +58,13 @@ public class BCLibClient {
                 MinecraftForge.EVENT_BUS.addListener(BCLibClient::renderAirSelection);
             }
         });
+    }
+
+    private static void onBlockItemTooltip(ItemTooltipEvent event) {
+        if (event.getItemStack().getItem() instanceof BlockItem item
+                && item.getBlock() instanceof SurvivesOnSpecialGround plant) {
+            SurvivesOnSpecialGround.appendHoverText(plant, event.getToolTip());
+        }
     }
 
     private static void renderAirSelection(RenderLevelStageEvent event) {

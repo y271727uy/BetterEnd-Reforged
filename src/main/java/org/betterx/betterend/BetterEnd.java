@@ -1,5 +1,6 @@
 package org.betterx.betterend;
 
+import org.betterx.betterend.world.generator.TerrainGenerator;
 import org.betterx.bclib.api.v2.dataexchange.DataExchangeAPI;
 import org.betterx.bclib.api.v2.generator.BiomeDecider;
 import org.betterx.bclib.api.v2.levelgen.biomes.BiomeAPI;
@@ -13,6 +14,7 @@ import org.betterx.betterend.config.Configs;
 import org.betterx.betterend.effects.EndPotions;
 import org.betterx.betterend.effects.EndStatusEffects;
 import org.betterx.betterend.integration.Integrations;
+import org.betterx.betterend.loot.HammerGlowstoneModifier;
 import org.betterx.betterend.network.RitualUpdate;
 import org.betterx.betterend.recipe.builders.InfusionRecipe;
 import org.betterx.betterend.recipe.builders.WaterBottleRecipe;
@@ -29,6 +31,7 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.biome.Biomes;
 
+import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.IEventBus;
 import net.minecraftforge.fml.common.Mod;
@@ -55,6 +58,7 @@ public class BetterEnd {
         modBus.addListener(EndEntities::onRegisterAttributes);
         modBus.addListener((RegisterEvent event) -> EndBlockEntities.register(event));
         modBus.addListener(EndAttributes::onRegister);
+        modBus.addListener(EndAttributes::onModifyEntityAttributes);
         modBus.addListener(EndEnchantments::onRegister);
         modBus.addListener(EndMenuTypes::onRegister);
         modBus.addListener(EndPoiTypes::onRegister);
@@ -63,11 +67,13 @@ public class BetterEnd {
         modBus.addListener(EndPotions::onRegister);
         modBus.addListener(EndParticles::onRegister);
         modBus.addListener(EndStructures::onRegister);
+        modBus.addListener(HammerGlowstoneModifier::onRegister);
         modBus.addListener(WaterBottleRecipe::register);
         modBus.addListener(EventPriority.HIGHEST, this::registerFeatures);
         modBus.addListener(EventPriority.HIGHEST, this::ensureItemsLoaded);
         modBus.addListener(EventPriority.LOWEST, RegistryBootstrap::register);
         modBus.addListener(this::onCommonSetup);
+        MinecraftForge.EVENT_BUS.addListener(EventPriority.HIGHEST, TerrainGenerator::onLevelLoad);
 
         preloadParticles();
     }

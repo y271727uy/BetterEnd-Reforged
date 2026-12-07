@@ -2,16 +2,21 @@ package org.betterx.betterend.mixin.client;
 
 import org.betterx.bclib.util.MHelper;
 import org.betterx.betterend.client.ClientOptions;
+import org.betterx.betterend.client.compat.DistantHorizonsCompat;
 import org.betterx.betterend.registry.EndBlocks;
 import org.betterx.bclib.util.ColorUtil;
 
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.BiomeColors;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.BlockPos.MutableBlockPos;
 import net.minecraft.world.level.BlockAndTintGetter;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.chunk.MissingPaletteEntryException;
 
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
@@ -28,32 +33,37 @@ public class BiomeColorsMixin {
 
     @Inject(method = "getAverageWaterColor", at = @At("RETURN"), cancellable = true)
     private static void be_getWaterColor(BlockAndTintGetter world, BlockPos pos, CallbackInfoReturnable<Integer> info) {
-        if (ClientOptions.useSulfurWaterColor()) {
-            if (isDistantHorizonsTintContext(world)) {
-                // DH uses its own tint getters for LOD rendering; avoid world-state probing here.
-                return;
-            }
+        if (world == null || !ClientOptions.useSulfurWaterColor() || !be_isInEnd()) {
+            // Brimstone only generates in the End. Elsewhere (every ocean block in the overworld)
+            // skip the 20 neighbour block lookups below.
+            return;
+        }
+        if (DistantHorizonsCompat.isDistantHorizonsGetter(world)) {
+            // DH uses its own tint getters for LOD rendering; avoid world-state probing here.
+            return;
+        }
 
-            BlockAndTintGetter view = world;
-            MutableBlockPos mut = new MutableBlockPos();
-            mut.setY(pos.getY());
-            try {
-                for (int i = 0; i < OFFSETS.length; i++) {
-                    mut.setX(pos.getX() + OFFSETS[i].x);
-                    mut.setZ(pos.getZ() + OFFSETS[i].y);
-                    if ((view.getBlockState(mut).is(EndBlocks.BRIMSTONE))) {
-                        info.setReturnValue(i < 4 ? POISON_COLOR : STREAM_COLOR);
-                        return;
-                    }
+        MutableBlockPos mut = new MutableBlockPos();
+        mut.setY(pos.getY());
+        try {
+            for (int i = 0; i < OFFSETS.length; i++) {
+                mut.setX(pos.getX() + OFFSETS[i].x);
+                mut.setZ(pos.getZ() + OFFSETS[i].y);
+                if (world.getBlockState(mut).is(EndBlocks.BRIMSTONE)) {
+                    info.setReturnValue(i < 4 ? POISON_COLOR : STREAM_COLOR);
+                    return;
                 }
-            } catch (MissingPaletteEntryException | UnsupportedOperationException ignored) {
-                // Avoid breaking water color rendering on async/chunk palette races (e.g., DH LOD path).
             }
+        } catch (MissingPaletteEntryException | UnsupportedOperationException ignored) {
+            // Avoid breaking water color rendering on async/chunk palette races (e.g., DH LOD path).
         }
     }
 
-    private static boolean isDistantHorizonsTintContext(BlockAndTintGetter world) {
-        return world != null && world.getClass().getName().contains("distanthorizons");
+    @Unique
+    private static boolean be_isInEnd() {
+        // Called from chunk-meshing threads; the level reference is only read, never mutated.
+        ClientLevel level = Minecraft.getInstance().level;
+        return level != null && level.dimension() == Level.END;
     }
 
     static {

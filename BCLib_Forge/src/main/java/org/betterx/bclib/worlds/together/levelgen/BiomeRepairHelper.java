@@ -40,6 +40,11 @@ class BiomeRepairHelper {
             LevelStem loadedStem = entry.getValue();
 
             ChunkGenerator referenceGenerator = dimensions.getOrDefault(key, loadedStem.generator());
+            // Saved preset metadata may disagree with a datapack's current generator.
+            // Replacing that generator is an explicit repair option.
+            if (referenceGenerator != loadedStem.generator() && !Configs.MAIN_CONFIG.repairBiomes()) {
+                referenceGenerator = loadedStem.generator();
+            }
             if (referenceGenerator instanceof EnforceableChunkGenerator enforcer) {
                 final ChunkGenerator loadedChunkGenerator = loadedStem.generator();
                 final ChunkGenerator externalChunkGenerator = getExternalBaseGenerator(registryAccess, key);

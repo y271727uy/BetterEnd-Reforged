@@ -1,6 +1,7 @@
 package org.betterx.bclib.api.v2.generator.compat;
 
 import org.betterx.bclib.BCLib;
+import org.betterx.bclib.worlds.together.WorldsTogether;
 import org.betterx.bclib.worlds.together.biomesource.BiomeSourceHelper;
 
 import net.minecraft.core.Holder;
@@ -21,7 +22,12 @@ import java.util.function.Consumer;
 
 public class TerraBlenderBiomeSourceCompat {
     @SuppressWarnings({"unchecked", "rawtypes"})
-    public static void prepare(ExternalBiomeSourceContext context, List<Holder<Biome>> additionalDeferredBiomes) {
+    public static boolean prepare(ExternalBiomeSourceContext context, List<Holder<Biome>> additionalDeferredBiomes) {
+        if (!WorldsTogether.RUNS_TERRABLENDER) {
+            context.log("TerraBlender not present while preparing {}", context.ownerName());
+            return true;
+        }
+
         try {
             final Class<?> levelUtils = Class.forName("terrablender.util.LevelUtils");
             final Method shouldApply = levelUtils.getMethod("shouldApplyToChunkGenerator", ChunkGenerator.class);
@@ -36,7 +42,7 @@ public class TerraBlenderBiomeSourceCompat {
                             : ExternalBiomeSourceContext.describeObject(context.chunkGenerator().getBiomeSource())
             );
             if (!canApply) {
-                return;
+                return true;
             }
 
             final String regionTypeName = regionTypeName(context.dimensionKey());
@@ -47,7 +53,7 @@ public class TerraBlenderBiomeSourceCompat {
                     regionTypeName
             );
             if (regionTypeName == null) {
-                return;
+                return true;
             }
 
             final Class<?> regionTypeClass = Class.forName("terrablender.api.RegionType");
@@ -65,7 +71,7 @@ public class TerraBlenderBiomeSourceCompat {
                     extendedParameterList
             );
             if (!extendedParameterList) {
-                return;
+                throw new ReflectiveOperationException("Climate parameter list is missing TerraBlender support");
             }
 
             final Method initializeForTerraBlender = extendedParameterListClass.getMethod(
@@ -86,7 +92,7 @@ public class TerraBlenderBiomeSourceCompat {
                     ExternalBiomeSourceContext.summarizeBiomeKeys(regionBiomes, 48)
             );
             if (regionBiomes.isEmpty()) {
-                return;
+                return true;
             }
 
             final Class<?> extendedBiomeSourceClass = Class.forName("terrablender.worldgen.IExtendedBiomeSource");
@@ -97,22 +103,23 @@ public class TerraBlenderBiomeSourceCompat {
                     ExternalBiomeSourceContext.describeObject(context.biomeSource()),
                     extendedBiomeSource
             );
-            if (extendedBiomeSource) {
-                final Method appendDeferredBiomesList = extendedBiomeSourceClass.getMethod(
-                        "appendDeferredBiomesList",
-                        List.class
-                );
-                appendDeferredBiomesList.invoke(context.biomeSource(), regionBiomes);
-                context.log(
-                        "TerraBlender appended deferred biomes for {}: afterAppend={}",
-                        context.ownerName(),
-                        BiomeSourceHelper.getNamespaces(context.biomeSource().possibleBiomes())
-                );
+            if (!extendedBiomeSource) {
+                throw new ReflectiveOperationException("Biome source is missing TerraBlender support");
             }
-        } catch (ClassNotFoundException ignored) {
-            context.log("TerraBlender not present while preparing {}", context.ownerName());
+            final Method appendDeferredBiomesList = extendedBiomeSourceClass.getMethod(
+                    "appendDeferredBiomesList",
+                    List.class
+            );
+            appendDeferredBiomesList.invoke(context.biomeSource(), regionBiomes);
+            context.log(
+                    "TerraBlender appended deferred biomes for {}: afterAppend={}",
+                    context.ownerName(),
+                    BiomeSourceHelper.getNamespaces(context.biomeSource().possibleBiomes())
+            );
+            return true;
         } catch (ReflectiveOperationException e) {
             BCLib.LOGGER.warning("Unable to initialize TerraBlender external biome source for {}", context.ownerName(), e);
+            return false;
         }
     }
 

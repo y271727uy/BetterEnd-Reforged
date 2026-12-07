@@ -10,6 +10,7 @@ import org.betterx.betterend.mixin.common.NoiseChunkAccessor;
 import org.betterx.betterend.mixin.common.NoiseInterpolatorAccessor;
 import org.betterx.betterend.noise.OpenSimplexNoise;
 import org.betterx.bclib.worlds.together.biomesource.BiomeSourceWithConfig;
+import org.betterx.bclib.worlds.together.biomesource.BlueprintBiomeSourceCompat;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
@@ -17,91 +18,172 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.biome.BiomeManager;
 import net.minecraft.world.level.biome.BiomeSource;
 import net.minecraft.world.level.biome.Climate.Sampler;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.chunk.ChunkGenerator;
-import net.minecraft.world.level.dimension.LevelStem;
 import net.minecraft.world.level.levelgen.*;
+
+import net.minecraftforge.event.level.LevelEvent;
 
 import com.google.common.collect.Lists;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 import java.awt.*;
-import java.lang.reflect.Field;
+import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.concurrent.locks.ReentrantLock;
+import java.util.concurrent.ConcurrentHashMap;
 import org.jetbrains.annotations.Nullable;
 
 public class TerrainGenerator {
     private static final int TERRAIN_CACHE_LIMIT = 256;
-    private static final Map<Point, TerrainBoolCache> TERRAIN_BOOL_CACHE_MAP = new LinkedHashMap<>(
-            64,
-            0.75F,
-            true
-    );
-    private static final Map<Long, Float> DEPTH_CACHE = new LinkedHashMap<>(512, 0.75F, true) {
-        @Override
-        protected boolean removeEldestEntry(Map.Entry<Long, Float> eldest) {
-            return size() > 4096;
-        }
-    };
-    private static final ReentrantLock LOCKER = new ReentrantLock();
-    private static final Point POS = new Point();
+    private static final int DEPTH_CACHE_LIMIT = 4096;
+    // Island layers carry mutable SDF/position caches, so every worldgen thread owns its own copy
+    // instead of serialising all End terrain sampling behind one global lock.
+    private static final ThreadLocal<ThreadLayers> THREAD_LAYERS = new ThreadLocal<>();
     private static final double SCALE_XZ = 8.0;
     private static final double SCALE_Y = 4.0;
     private static final float[] COEF;
     private static final Point[] OFFS;
 
-    private static IslandLayer largeIslands;
-    private static IslandLayer mediumIslands;
-    private static IslandLayer smallIslands;
-    private static OpenSimplexNoise noise1;
-    private static OpenSimplexNoise noise2;
-    private static BiomeSource biomeSource;
-    public static BCLEndBiomeSourceConfig config;
-    private static Sampler sampler;
+    private static volatile NoiseState state;
+    public static volatile BCLEndBiomeSourceConfig config;
+
+    /**
+     * Immutable snapshot of everything the terrain of one world depends on. Replaced as a whole by
+     * {@link #initNoise}, so a worldgen thread never mixes values from two worlds.
+     */
+    private record NoiseState(
+            int generation,
+            int largeSeed,
+            int mediumSeed,
+            int smallSeed,
+            LayerOptions largeOptions,
+            LayerOptions mediumOptions,
+            LayerOptions smallOptions,
+            OpenSimplexNoise noise1,
+            OpenSimplexNoise noise2,
+            BiomeSource biomeSource,
+            Sampler sampler,
+            // Shared across worldgen threads (lock-free). Lives in the state so results computed for a
+            // previous world can never leak into this one.
+            ConcurrentHashMap<Long, TerrainBoolCache> landCache
+    ) {
+    }
+
+    /** One set of the three island layers. Not thread-safe, not re-entrant. */
+    private static final class LayerSet {
+        final IslandLayer largeIslands;
+        final IslandLayer mediumIslands;
+        final IslandLayer smallIslands;
+
+        LayerSet(NoiseState state) {
+            this.largeIslands = new IslandLayer(state.largeSeed, state.largeOptions);
+            this.mediumIslands = new IslandLayer(state.mediumSeed, state.mediumOptions);
+            this.smallIslands = new IslandLayer(state.smallSeed, state.smallOptions);
+        }
+
+        void updatePositions(double px, double pz, int maxHeight) {
+            largeIslands.updatePositions(px, pz, maxHeight);
+            mediumIslands.updatePositions(px, pz, maxHeight);
+            smallIslands.updatePositions(px, pz, maxHeight);
+        }
+
+        void clearCache() {
+            largeIslands.clearCache();
+            mediumIslands.clearCache();
+            smallIslands.clearCache();
+        }
+    }
+
+    private static final class ThreadLayers {
+        final int generation;
+        // fillTerrainDensity looks up biomes, and the biome decider calls back into isLand on the
+        // same thread. Separate sets keep that nested call from moving the island positions (or the
+        // height-dependent noise settings) the outer density loop is still using.
+        final LayerSet density;
+        final LayerSet land;
+        final Map<Long, Float> depthCache = new LinkedHashMap<>(512, 0.75F, true) {
+            @Override
+            protected boolean removeEldestEntry(Map.Entry<Long, Float> eldest) {
+                return size() > DEPTH_CACHE_LIMIT;
+            }
+        };
+
+        ThreadLayers(NoiseState state) {
+            this.generation = state.generation;
+            this.density = new LayerSet(state);
+            this.land = new LayerSet(state);
+        }
+    }
 
     public static void initNoise(long seed, BiomeSource biomeSource, Sampler sampler) {
-        TerrainGenerator.config = resolveEndConfig(biomeSource);
-        if (config == null) {
+        BCLEndBiomeSourceConfig resolved = resolveEndConfig(biomeSource);
+        if (resolved == null) {
             BetterEnd.LOGGER.warning("End biome source config is not set, falling back to defaults.");
-            config = BCLEndBiomeSourceConfig.DEFAULT;
+            resolved = BCLEndBiomeSourceConfig.DEFAULT;
         }
+        TerrainGenerator.config = resolved;
         RandomSource random = new LegacyRandomSource(seed);
-        largeIslands = new IslandLayer(random.nextInt(), GeneratorOptions.bigOptions);
-        mediumIslands = new IslandLayer(random.nextInt(), GeneratorOptions.mediumOptions);
-        smallIslands = new IslandLayer(random.nextInt(), GeneratorOptions.smallOptions);
-        noise1 = new OpenSimplexNoise(random.nextInt());
-        noise2 = new OpenSimplexNoise(random.nextInt());
-        TERRAIN_BOOL_CACHE_MAP.clear();
-        DEPTH_CACHE.clear();
-        TerrainGenerator.biomeSource = biomeSource;
-        TerrainGenerator.sampler = sampler;
+        NoiseState previous = state;
+        int largeSeed = random.nextInt();
+        int mediumSeed = random.nextInt();
+        int smallSeed = random.nextInt();
+        OpenSimplexNoise noise1 = new OpenSimplexNoise(random.nextInt());
+        OpenSimplexNoise noise2 = new OpenSimplexNoise(random.nextInt());
+        state = new NoiseState(
+                previous == null ? 0 : previous.generation + 1,
+                largeSeed, mediumSeed, smallSeed,
+                GeneratorOptions.bigOptions, GeneratorOptions.mediumOptions, GeneratorOptions.smallOptions,
+                noise1, noise2,
+                biomeSource, sampler,
+                new ConcurrentHashMap<>(TERRAIN_CACHE_LIMIT * 2)
+        );
+    }
+
+    private static NoiseState requireState() {
+        NoiseState current = state;
+        if (current == null) {
+            throw new IllegalStateException("BetterEnd terrain noise has not been initialised");
+        }
+        return current;
+    }
+
+    private static ThreadLayers layers(NoiseState current) {
+        ThreadLayers layers = THREAD_LAYERS.get();
+        if (layers == null || layers.generation != current.generation) {
+            layers = new ThreadLayers(current);
+            THREAD_LAYERS.set(layers);
+        }
+        return layers;
     }
 
     private static @Nullable BCLEndBiomeSourceConfig resolveEndConfig(BiomeSource biomeSource) {
-        BiomeSource source = biomeSource;
-        for (int depth = 0; depth < 8 && source != null; depth++) {
-            if (source instanceof BiomeSourceWithConfig<?, ?> bcl) {
-                if (bcl.getTogetherConfig() instanceof BCLEndBiomeSourceConfig resolved) {
-                    return resolved;
-                }
-            }
-            BiomeSource original = BlueprintCompat.unwrapOriginalSource(source);
-            if (original != null && original != source) {
-                source = original;
-                continue;
-            }
-            break;
+        if (biomeSource instanceof BiomeSourceWithConfig<?, ?> bcl
+                && bcl.getTogetherConfig() instanceof BCLEndBiomeSourceConfig resolved) {
+            return resolved;
+        }
+        BiomeSource original = BlueprintBiomeSourceCompat.unwrapOriginalSource(biomeSource);
+        if (original != biomeSource
+                && original instanceof BiomeSourceWithConfig<?, ?> bcl
+                && bcl.getTogetherConfig() instanceof BCLEndBiomeSourceConfig resolved) {
+            return resolved;
         }
         return null;
     }
 
     public static void fillTerrainDensity(double[] buffer, int posX, int posZ, int scaleXZ, int scaleY, int maxHeight) {
-        LOCKER.lock();
+        final NoiseState current = requireState();
+        final ThreadLayers threadLayers = layers(current);
+        final LayerSet layers = threadLayers.density;
+        final OpenSimplexNoise noise1 = current.noise1;
+        final OpenSimplexNoise noise2 = current.noise2;
+        final IslandLayer largeIslands = layers.largeIslands;
+        final IslandLayer mediumIslands = layers.mediumIslands;
+        final IslandLayer smallIslands = layers.smallIslands;
         final float fadeOutDist = 27.0f;
         final float fadOutStart = maxHeight - (fadeOutDist + 1);
 
@@ -118,11 +200,9 @@ public class TerrainGenerator {
         double px = (double) x * scaleXZ + distortion1;
         double pz = (double) z * scaleXZ + distortion2;
 
-        largeIslands.updatePositions(px, pz, maxHeight);
-        mediumIslands.updatePositions(px, pz, maxHeight);
-        smallIslands.updatePositions(px, pz, maxHeight);
+        layers.updatePositions(px, pz, maxHeight);
 
-        float height = getAverageDepth(x << 1, z << 1) * 0.5F;
+        float height = getAverageDepth(current, threadLayers.depthCache, x << 1, z << 1) * 0.5F;
 
         for (int y = 0; y < buffer.length; y++) {
             double py = (double) y * scaleY;
@@ -142,39 +222,37 @@ public class TerrainGenerator {
             buffer[y] = dist;
         }
 
-        largeIslands.clearCache();
-        mediumIslands.clearCache();
-        smallIslands.clearCache();
-        LOCKER.unlock();
+        layers.clearCache();
     }
 
-    private static float getAverageDepth(int x, int z) {
+    private static float getAverageDepth(NoiseState current, Map<Long, Float> depthCache, int x, int z) {
+        final BiomeSource biomeSource = current.biomeSource;
         if (biomeSource == null) {
             return 0;
         }
         long key = ((long) x << 32) ^ (z & 0xFFFFFFFFL);
-        Float cached = DEPTH_CACHE.get(key);
+        Float cached = depthCache.get(key);
         if (cached != null) {
             return cached;
         }
-        BCLBiome biome = getBiome(biomeSource, x, z);
+        BCLBiome biome = getBiome(current, x, z);
         if (biome != null && biome.settings.getTerrainHeight() < 0.1F) {
-            DEPTH_CACHE.put(key, 0F);
+            depthCache.put(key, 0F);
             return 0F;
         }
         float depth = 0F;
         for (int i = 0; i < OFFS.length; i++) {
             int px = x + OFFS[i].x;
             int pz = z + OFFS[i].y;
-            biome = getBiome(biomeSource, px, pz);
+            biome = getBiome(current, px, pz);
             depth += biome == null ? 0 : (biome.settings.getTerrainHeight() * COEF[i]);
         }
-        DEPTH_CACHE.put(key, depth);
+        depthCache.put(key, depth);
         return depth;
     }
 
-    private static @Nullable BCLBiome getBiome(BiomeSource biomeSource, int x, int z) {
-        return BiomeAPI.getBiome(biomeSource.getNoiseBiome(x, 0, z, sampler));
+    private static @Nullable BCLBiome getBiome(NoiseState current, int x, int z) {
+        return BiomeAPI.getBiome(current.biomeSource.getNoiseBiome(x, 0, z, current.sampler));
     }
 
     static {
@@ -202,25 +280,29 @@ public class TerrainGenerator {
         int sectionX = TerrainBoolCache.scaleCoordinate(x);
         int sectionZ = TerrainBoolCache.scaleCoordinate(z);
         final int stepY = (int) Math.ceil(maxHeight / SCALE_Y);
-        LOCKER.lock();
-        POS.setLocation(sectionX, sectionZ);
+        final long sectionKey = ((long) sectionX << 32) ^ (sectionZ & 0xFFFFFFFFL);
 
-        TerrainBoolCache section = TERRAIN_BOOL_CACHE_MAP.get(POS);
+        final NoiseState current = requireState();
+        final ConcurrentHashMap<Long, TerrainBoolCache> landCache = current.landCache;
+        TerrainBoolCache section = landCache.get(sectionKey);
         if (section == null) {
-            while (TERRAIN_BOOL_CACHE_MAP.size() >= TERRAIN_CACHE_LIMIT) {
-                var iterator = TERRAIN_BOOL_CACHE_MAP.entrySet().iterator();
-                if (!iterator.hasNext()) break;
-                iterator.next();
-                iterator.remove();
+            if (landCache.size() >= TERRAIN_CACHE_LIMIT) {
+                trimLandCache(landCache);
             }
-            section = new TerrainBoolCache();
-            TERRAIN_BOOL_CACHE_MAP.put(new Point(POS.x, POS.y), section);
+            section = landCache.computeIfAbsent(sectionKey, k -> new TerrainBoolCache());
         }
+        // Byte reads/writes are atomic; a stale read only means a deterministic value is recomputed.
         byte value = section.getData(x, z);
         if (value > 0) {
-            LOCKER.unlock();
             return value > 1;
         }
+
+        final LayerSet layers = layers(current).land;
+        final OpenSimplexNoise noise1 = current.noise1;
+        final OpenSimplexNoise noise2 = current.noise2;
+        final IslandLayer largeIslands = layers.largeIslands;
+        final IslandLayer mediumIslands = layers.mediumIslands;
+        final IslandLayer smallIslands = layers.smallIslands;
 
         double px = (x >> 1) + 0.5;
         double pz = (z >> 1) + 0.5;
@@ -236,9 +318,7 @@ public class TerrainGenerator {
         px = px * SCALE_XZ + distortion1;
         pz = pz * SCALE_XZ + distortion2;
 
-        largeIslands.updatePositions(px, pz, maxHeight);
-        mediumIslands.updatePositions(px, pz, maxHeight);
-        smallIslands.updatePositions(px, pz, maxHeight);
+        layers.updatePositions(px, pz, maxHeight);
 
         boolean result = false;
         for (int y = 0; y < stepY; y++) {
@@ -258,34 +338,47 @@ public class TerrainGenerator {
         }
 
         section.setData(x, z, (byte) (result ? 2 : 1));
-        LOCKER.unlock();
-
+        layers.clearCache();
         return result;
     }
 
-    public static void onServerLevelInit(ServerLevel level, LevelStem levelStem, long seed) {
-        if (level.dimension() == Level.END) {
-            final ChunkGenerator chunkGenerator = levelStem.generator();
-            if (chunkGenerator instanceof NoiseBasedChunkGenerator noiseGenerator) {
-                Holder<NoiseGeneratorSettings> sHolder = noiseGenerator.generatorSettings();
-                BCLEndBiomeSourceConfig endConfig = resolveEndConfig(chunkGenerator.getBiomeSource());
-                if (endConfig != null) {
-                    BETargetChecker.class
-                            .cast(sHolder.value())
-                            .be_setTarget(endConfig.generatorVersion == BCLEndBiomeSourceConfig.EndBiomeGeneratorType.PAULEVS);
-                } else {
-                    BETargetChecker.class
-                            .cast(sHolder.value())
-                            .be_setTarget(false);
-                }
-
-            }
-            initNoise(
-                    seed,
-                    chunkGenerator.getBiomeSource(),
-                    level.getChunkSource().randomState().sampler()
-            );
+    /**
+     * Drops a quarter of the sections so trimming is amortised. Sections only hold deterministic
+     * results, so evicting one another thread is still writing to merely costs a recomputation.
+     */
+    private static void trimLandCache(ConcurrentHashMap<Long, TerrainBoolCache> landCache) {
+        int excess = landCache.size() - TERRAIN_CACHE_LIMIT * 3 / 4;
+        Iterator<Long> iterator = landCache.keySet().iterator();
+        while (excess-- > 0 && iterator.hasNext()) {
+            iterator.next();
+            iterator.remove();
         }
+    }
+
+    /**
+     * Forge fires this right after each {@link ServerLevel} is constructed, before any chunk is generated.
+     */
+    public static void onLevelLoad(LevelEvent.Load event) {
+        if (event.getLevel() instanceof ServerLevel level && level.dimension() == Level.END) {
+            // The ServerLevel constructor receives the obfuscated seed; keep using it so terrain is unchanged.
+            onServerLevelInit(level, level.getChunkSource().getGenerator(), BiomeManager.obfuscateSeed(level.getSeed()));
+        }
+    }
+
+    private static void onServerLevelInit(ServerLevel level, ChunkGenerator chunkGenerator, long seed) {
+        if (chunkGenerator instanceof NoiseBasedChunkGenerator noiseGenerator) {
+            Holder<NoiseGeneratorSettings> sHolder = noiseGenerator.generatorSettings();
+            BCLEndBiomeSourceConfig endConfig = resolveEndConfig(chunkGenerator.getBiomeSource());
+            BETargetChecker.class
+                    .cast(sHolder.value())
+                    .be_setTarget(endConfig != null
+                            && endConfig.generatorVersion == BCLEndBiomeSourceConfig.EndBiomeGeneratorType.PAULEVS);
+        }
+        initNoise(
+                seed,
+                chunkGenerator.getBiomeSource(),
+                level.getChunkSource().randomState().sampler()
+        );
     }
 
     public static void makeObsidianPlatform(ServerLevel serverLevel, CallbackInfo info) {
@@ -339,51 +432,6 @@ public class TerrainGenerator {
                         System.arraycopy(column, 0, ds, 0, ds.length);
                     }
                 }
-            }
-        }
-    }
-
-    private static final class BlueprintCompat {
-        private static final String CLASS_NAME = "com.teamabnormals.blueprint.common.world.modification.ModdedBiomeSource";
-        private static final String FIELD_NAME = "originalSource";
-        private static volatile boolean initialized;
-        private static volatile Class<?> moddedBiomeSourceClass;
-        private static volatile Field originalSourceField;
-
-        private BlueprintCompat() {
-        }
-
-        @Nullable
-        static BiomeSource unwrapOriginalSource(BiomeSource source) {
-            ensureInitialized();
-            if (moddedBiomeSourceClass == null || originalSourceField == null) {
-                return null;
-            }
-            if (!moddedBiomeSourceClass.isInstance(source)) {
-                return null;
-            }
-            try {
-                Object original = originalSourceField.get(source);
-                return original instanceof BiomeSource biomeSource ? biomeSource : null;
-            } catch (IllegalAccessException ignored) {
-                return null;
-            }
-        }
-
-        private static void ensureInitialized() {
-            if (initialized) {
-                return;
-            }
-            initialized = true;
-            try {
-                Class<?> clazz = Class.forName(CLASS_NAME, false, BlueprintCompat.class.getClassLoader());
-                Field field = clazz.getDeclaredField(FIELD_NAME);
-                field.setAccessible(true);
-                moddedBiomeSourceClass = clazz;
-                originalSourceField = field;
-            } catch (ClassNotFoundException | NoSuchFieldException ignored) {
-                moddedBiomeSourceClass = null;
-                originalSourceField = null;
             }
         }
     }

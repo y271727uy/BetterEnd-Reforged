@@ -17,7 +17,7 @@ import com.google.common.collect.Maps;
 import java.util.Map;
 
 public class VolumeThresholdCondition extends VolumeNoiseCondition {
-    private static final Map<Long, VolumeThresholdCondition.Context> NOISES = Maps.newHashMap();
+    private static final Map<Long, VolumeThresholdCondition.Context> NOISES = Maps.newConcurrentMap();
     public static final Codec<VolumeThresholdCondition> CODEC = RecordCodecBuilder.create(instance -> instance
             .group(
                     Codec.LONG.fieldOf("seed").forGetter(p -> p.noiseContext.seed),
@@ -62,17 +62,18 @@ public class VolumeThresholdCondition extends VolumeNoiseCondition {
         final double y = yy * scaleY;
         final double z = zz * scaleZ;
 
-        if (noiseContext.lastX == x
-                && noiseContext.lastY == y
-                && noiseContext.lastZ == z)
-            return noiseContext.lastValue + range.sample(noiseContext.random);
+        final double[] last = noiseContext.last.get();
+        if (last[0] == x
+                && last[1] == y
+                && last[2] == z)
+            return last[3] + range.sample(noiseContext.random);
 
         double value = noiseContext.noise.eval(x, y, z);
 
-        noiseContext.lastX = x;
-        noiseContext.lastZ = z;
-        noiseContext.lastY = y;
-        noiseContext.lastValue = value;
+        last[0] = x;
+        last[1] = y;
+        last[2] = z;
+        last[3] = value;
 
         return value + range.sample(noiseContext.random);
     }
@@ -92,10 +93,11 @@ public class VolumeThresholdCondition extends VolumeNoiseCondition {
         public final RandomSource random;
         public final long seed;
 
-        double lastX = Integer.MIN_VALUE;
-        double lastY = Integer.MIN_VALUE;
-        double lastZ = Integer.MIN_VALUE;
-        double lastValue = 0;
+        // Last sampled x, y, z and noise value. Surface rules run on every worldgen thread at once and
+        // one Context is shared by all conditions with the same seed, so the cache is per thread.
+        final ThreadLocal<double[]> last = ThreadLocal.withInitial(
+                () -> new double[]{Integer.MIN_VALUE, Integer.MIN_VALUE, Integer.MIN_VALUE, 0}
+        );
 
         Context(long seed) {
             this.seed = seed;

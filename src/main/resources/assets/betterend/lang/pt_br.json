@@ -518,9 +518,6 @@
   "block.betterend.pythadendron_composter": "Composteira de Pythadendron",
   "block.betterend.tenanea_composter": "Composteira de Tenanea",
 
-  "biome.betterend.old_bulbis_gardens": "Jardins Antigos Bulbis",
-  "block.betterend.ivis_moss": "Musgo Ivis",
-  "block.betterend.ivis_vine": "Trepadeiras Ivis",
   "block.betterend.silk_moth_nest": "Ninho de Mariposa de Seda",
 
   "block.betterend.umbrella_tree_bark": "Madeira de Árvore Guarda-chuva",
@@ -586,8 +583,6 @@
   "block.betterend.blossom_berry_seed": "Semente de Flor de Baga",
   "item.betterend.blossom_berry": "Flor de Baga",
 
-  "biome.betterend.nightshade_redwoods": "Madeiras Vermelhas da Sombra Noturna",
-  "block.betterend.nightshade_moss": "Musgo da Sombra Noturna",
 
   "biome.betterend.glowing_grasslands": "Prados Brilhantes",
   "block.betterend.blooming_cooksonia": "Flor Cooksonia",
@@ -834,23 +829,6 @@
   "item.betterend.music_disc_endseeker.desc": "§5Firel§r - §fCaçador do End§r",
   "item.betterend.music_disc_eo_dracona": "§bDisco de Música§r",
   "item.betterend.music_disc_eo_dracona.desc": "§5Firel§r - §fEo Dracona§r",
-
-  "block.betterend.hydralux_petal_block_amber": "Bloco de Pétalas Âmbar",
-  "block.betterend.hydralux_petal_block_beige": "Bloco de pétalas bege",
-  "block.betterend.hydralux_petal_block_cream": "Bloco de pétalas creme",
-  "block.betterend.hydralux_petal_block_dark_green": "Bloco de pétalas verde-escuro",
-  "block.betterend.hydralux_petal_block_forest_green": "Bloco de pétalas verde-floresta",
-  "block.betterend.hydralux_petal_block_hot_pink": "Bloco de pétalas rosa-quente",
-  "block.betterend.hydralux_petal_block_indigo": "Bloco de pétalas indigo",
-  "block.betterend.hydralux_petal_block_maroon": "Bloco de pétalas maroon",
-  "block.betterend.hydralux_petal_block_navy": "Bloco de pétalas marinho",
-  "block.betterend.hydralux_petal_block_olive": "Bloco de pétalas oliva",
-  "block.betterend.hydralux_petal_block_pale_green": "Bloco de pétalas verde-pálido",
-  "block.betterend.hydralux_petal_block_pale_pink": "Bloco de pétalas rosa-pálido",
-  "block.betterend.hydralux_petal_block_pale_yellow": "Bloco de pétalas amerelo-pálido",
-  "block.betterend.hydralux_petal_block_sky_blue": "Bloco de pétalas céu-azul",
-  "block.betterend.hydralux_petal_block_slate_gray": "Bloco de pétalas ardósia-cinza",
-  "block.betterend.hydralux_petal_block_violet": "Bloco de pétalas violeta",
 
   "block.betterend.smaragdant_crystal_bricks": "Tijolos de Esmaragdante",
   "block.betterend.smaragdant_crystal_bricks_slab": "Laje de tijolos de Esmaragdante",

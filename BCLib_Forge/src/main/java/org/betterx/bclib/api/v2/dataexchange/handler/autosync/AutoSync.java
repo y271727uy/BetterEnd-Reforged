@@ -1,10 +1,8 @@
 package org.betterx.bclib.api.v2.dataexchange.handler.autosync;
 
 import org.betterx.bclib.BCLib;
-import org.betterx.bclib.api.v2.dataexchange.DataExchangeAPI;
 import org.betterx.bclib.api.v2.dataexchange.SyncFileHash;
 import org.betterx.bclib.config.Configs;
-import org.betterx.bclib.config.ServerConfig;
 import org.betterx.bclib.worlds.together.util.PathUtil;
 
 import net.minecraftforge.fml.loading.FMLPaths;
@@ -151,20 +149,11 @@ public class AutoSync {
         return syncFolderContent;
     }
 
-    private static boolean didRegisterAdditionalMods = false;
 
     //we call this from HelloClient on the Server to prepare transfer
     protected static void loadSyncFolder() {
         if (Configs.SERVER_CONFIG.isOfferingFiles()) {
             syncFolderDescriptions.forEach(desc -> desc.loadCache());
-        }
-
-        if (!didRegisterAdditionalMods && Configs.SERVER_CONFIG.isOfferingMods()) {
-            didRegisterAdditionalMods = true;
-            List<String> modIDs = Configs.SERVER_CONFIG.get(ServerConfig.ADDITIONAL_MODS);
-            if (modIDs != null) {
-                modIDs.stream().forEach(modID -> DataExchangeAPI.registerModDependency(modID));
-            }
         }
 
     }

@@ -5,8 +5,6 @@ import org.betterx.bclib.api.v2.dataexchange.DataHandler;
 import org.betterx.bclib.api.v2.dataexchange.SyncFileHash;
 import org.betterx.bclib.util.Pair;
 import org.betterx.bclib.util.Triple;
-import org.betterx.bclib.worlds.together.util.ModUtil;
-import org.betterx.bclib.worlds.together.util.ModUtil.ModInfo;
 import org.betterx.bclib.worlds.together.util.PathUtil;
 
 import net.minecraft.network.FriendlyByteBuf;
@@ -57,56 +55,12 @@ class AutoFileSyncEntry extends AutoSyncID {
         }
     }
 
-    static class ForModFileRequest extends AutoFileSyncEntry {
-        public static File getLocalPathForID(String modID, boolean matchLocalVersion) {
-            ModInfo mi = ModUtil.getModInfo(modID, matchLocalVersion);
-            if (mi != null && mi.jarPath != null) {
-                return mi.jarPath.toFile();
-            }
-            return null;
-        }
-
-        public final String version;
-
-        ForModFileRequest(String modID, boolean matchLocalVersion, String version) {
-            super(
-                    modID,
-                    AutoSyncID.ForModFileRequest.UNIQUE_ID,
-                    getLocalPathForID(modID, matchLocalVersion),
-                    false,
-                    (a, b, c) -> false
-            );
-            if (this.fileName == null && matchLocalVersion) {
-                BCLib.LOGGER.error("Unknown mod '" + modID + "'.");
-            }
-            if (version == null)
-                this.version = ModUtil.getModVersion(modID);
-            else
-                this.version = version;
-        }
-
-        @Override
-        public int serializeContent(FriendlyByteBuf buf) {
-            final int res = super.serializeContent(buf);
-            buf.writeInt(ModUtil.convertModVersion(version));
-            return res;
-        }
-
-        static AutoFileSyncEntry.ForModFileRequest finishDeserializeContent(String modID, FriendlyByteBuf buf) {
-            final String version = ModUtil.convertModVersion(buf.readInt());
-            return new AutoFileSyncEntry.ForModFileRequest(modID, false, version);
-        }
-
-        @Override
-        public String toString() {
-            return "Mod " + modID + " (v" + version + ")";
-        }
-    }
-
     public final AutoSync.NeedTransferPredicate needTransfer;
     public final File fileName;
     public final boolean requestContent;
     private SyncFileHash hash;
+    private long hashedModified;
+    private long hashedLength;
 
     AutoFileSyncEntry(
             String modID,
@@ -132,8 +86,13 @@ class AutoFileSyncEntry extends AutoSyncID {
 
 
     public SyncFileHash getFileHash() {
-        if (hash == null) {
+        // Hashing reads the whole file, so keep the result until the file changes on disk.
+        final long modified = fileName == null ? 0L : fileName.lastModified();
+        final long length = fileName == null ? 0L : fileName.length();
+        if (hash == null || modified != hashedModified || length != hashedLength) {
             hash = SyncFileHash.create(modID, fileName, uniqueID);
+            hashedModified = modified;
+            hashedLength = length;
         }
         return hash;
     }
@@ -165,7 +124,9 @@ class AutoFileSyncEntry extends AutoSyncID {
         if (AutoSyncID.ForDirectFileRequest.MOD_ID.equals(modID)) {
             entry = AutoFileSyncEntry.ForDirectFileRequest.finishDeserializeContent(uniqueID, buf);
         } else if (AutoSyncID.ForModFileRequest.UNIQUE_ID.equals(uniqueID)) {
-            entry = AutoFileSyncEntry.ForModFileRequest.finishDeserializeContent(modID, buf);
+            // Mod jars are no longer transferred; only consume the version so the buffer stays aligned.
+            buf.readInt();
+            entry = null;
         } else {
             entry = AutoFileSyncEntry.findMatching(modID, uniqueID);
         }
@@ -246,8 +207,8 @@ class AutoFileSyncEntry extends AutoSyncID {
             }
             return null;
         } else if (aid instanceof AutoSyncID.ForModFileRequest) {
-            AutoSyncID.ForModFileRequest mreq = (AutoSyncID.ForModFileRequest) aid;
-            return new AutoFileSyncEntry.ForModFileRequest(mreq.modID, true, null);
+            // Mod jars are never handed out, see ServerConfig.
+            return null;
         }
         return findMatching(aid.modID, aid.uniqueID);
     }

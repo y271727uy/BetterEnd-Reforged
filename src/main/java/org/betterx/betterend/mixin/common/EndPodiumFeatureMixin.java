@@ -23,15 +23,10 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
-import org.spongepowered.asm.mixin.injection.ModifyVariable;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
-
-import java.util.Optional;
 
 @Mixin(EndPodiumFeature.class)
 public class EndPodiumFeatureMixin {
-    private static BlockPos be_portalPosition;
-
     @Final
     @Shadow
     private boolean active;
@@ -41,12 +36,14 @@ public class EndPodiumFeatureMixin {
             FeaturePlaceContext<NoneFeatureConfiguration> featurePlaceContext,
             CallbackInfoReturnable<Boolean> info
     ) {
+        WorldGenLevel world = featurePlaceContext.level();
+        if (!GeneratorOptions.isBetterXEnd(world.getLevel())) {
+            return;
+        }
         if (!GeneratorOptions.hasPortal()) {
             info.setReturnValue(false);
-            info.cancel();
         } else if (GeneratorOptions.replacePortal()) {
             RandomSource random = featurePlaceContext.random();
-            WorldGenLevel world = featurePlaceContext.level();
             BlockPos blockPos = be_updatePortalPos(world);
             StructureTemplate structure = EndStructureHelper.readStructure(BetterEnd.makeID(active
                     ? "portal/end_portal_active"
@@ -55,42 +52,20 @@ public class EndPodiumFeatureMixin {
             blockPos = blockPos.offset(-(size.getX() >> 1), -3, -(size.getZ() >> 1));
             structure.placeInWorld(world, blockPos, blockPos, new StructurePlaceSettings(), random, 2);
             info.setReturnValue(true);
-            info.cancel();
         }
-    }
-
-    @ModifyVariable(method = "place", ordinal = 0, at = @At("HEAD"))
-    private FeaturePlaceContext<NoneFeatureConfiguration> be_setPosOnGround(FeaturePlaceContext<NoneFeatureConfiguration> featurePlaceContext) {
-        WorldGenLevel world = featurePlaceContext.level();
-        BlockPos pos = be_updatePortalPos(world);
-        return new FeaturePlaceContext<NoneFeatureConfiguration>(
-                Optional.empty(),
-                world,
-                featurePlaceContext.chunkGenerator(),
-                featurePlaceContext.random(),
-                pos,
-                featurePlaceContext.config()
-        );
     }
 
     private BlockPos be_updatePortalPos(WorldGenLevel world) {
         CompoundTag compound = WorldConfig.getRootTag(BetterEnd.MOD_ID).getCompound("portal");
-        be_portalPosition = NbtUtils.readBlockPos(compound);
+        BlockPos portalPosition = NbtUtils.readBlockPos(compound);
 
-        if (be_portalPosition.getY() == 0) {
-            /*if (GeneratorOptions.useNewGenerator()) {
-                int y = TerrainGenerator.getHeight(0, 0, world.getLevel().getChunkSource().getGenerator().getBiomeSource());
-                be_portalPosition = new BlockPos(0, y, 0);
-            }
-            else {
-                be_portalPosition = new BlockPos(0, 65, 0);
-            }*/
+        if (portalPosition.getY() == 0) {
             int y = world.getHeight(Types.WORLD_SURFACE, 0, 0);
-            be_portalPosition = new BlockPos(0, y, 0);
-            WorldConfig.getRootTag(BetterEnd.MOD_ID).put("portal", NbtUtils.writeBlockPos(be_portalPosition));
+            portalPosition = new BlockPos(0, y, 0);
+            WorldConfig.getRootTag(BetterEnd.MOD_ID).put("portal", NbtUtils.writeBlockPos(portalPosition));
             WorldConfig.saveFile(BetterEnd.MOD_ID);
         }
 
-        return be_portalPosition;
+        return portalPosition;
     }
 }

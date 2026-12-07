@@ -1,5 +1,8 @@
 package org.betterx.betterend.mixin.common;
 
+import org.betterx.bclib.api.v2.generator.BCLChunkGenerator;
+import org.betterx.bclib.api.v2.generator.BCLibEndBiomeSource;
+import org.betterx.bclib.worlds.together.biomesource.BlueprintBiomeSourceCompat;
 import org.betterx.betterend.world.generator.GeneratorOptions;
 
 import net.minecraft.world.level.levelgen.structure.Structure;
@@ -19,11 +22,14 @@ public class EndCityFeatureMixin {
             Structure.GenerationContext context,
             CallbackInfoReturnable<Optional<Structure.GenerationStub>> info
     ) {
-        if (GeneratorOptions.useNewGenerator()) {
-            int chance = GeneratorOptions.getEndCityFailChance();
-            if (chance > 0 && context.random().nextInt(chance) != 0) {
-                info.setReturnValue(Optional.empty());
-            }
+        if (!GeneratorOptions.useNewGenerator()
+                || !(context.chunkGenerator() instanceof BCLChunkGenerator)
+                || !(BlueprintBiomeSourceCompat.unwrapOriginalSource(context.biomeSource()) instanceof BCLibEndBiomeSource)) {
+            return;
+        }
+        int chance = GeneratorOptions.getEndCityFailChance();
+        if (chance > 0 && context.random().nextInt(chance) != 0) {
+            info.setReturnValue(Optional.empty());
         }
     }
 }

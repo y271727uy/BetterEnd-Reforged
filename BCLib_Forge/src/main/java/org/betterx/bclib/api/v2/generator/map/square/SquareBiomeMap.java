@@ -13,10 +13,12 @@ import net.minecraft.world.level.levelgen.WorldgenRandom;
 
 import com.google.common.collect.Maps;
 
+import java.util.Iterator;
 import java.util.Map;
 
 public class SquareBiomeMap implements BiomeMap {
-    private final Map<ChunkPos, SquareBiomeChunk> maps = Maps.newHashMap();
+    // Queried concurrently from worldgen worker threads.
+    private final Map<ChunkPos, SquareBiomeChunk> maps = Maps.newConcurrentMap();
     private final OpenSimplexNoise noiseX;
     private final OpenSimplexNoise noiseZ;
     private final WorldgenRandom random;
@@ -40,8 +42,14 @@ public class SquareBiomeMap implements BiomeMap {
 
     @Override
     public void clearCache() {
-        if (maps.size() > 32) {
-            maps.clear();
+        int excess = maps.size() - 32;
+        if (excess <= 0) {
+            return;
+        }
+        Iterator<ChunkPos> iterator = maps.keySet().iterator();
+        while (excess-- > 0 && iterator.hasNext()) {
+            iterator.next();
+            iterator.remove();
         }
     }
 

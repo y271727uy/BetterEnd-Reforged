@@ -11,9 +11,17 @@ import org.betterx.bclib.worlds.together.tag.v3.CommonBlockTags;
 import org.betterx.bclib.worlds.together.tag.v3.CommonItemTags;
 
 import net.minecraft.client.renderer.block.model.BlockModel;
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.TagKey;
+import net.minecraft.world.MenuProvider;
+import net.minecraft.world.SimpleMenuProvider;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.ContainerLevelAccess;
+import net.minecraft.world.inventory.CraftingMenu;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.CraftingTableBlock;
 import net.minecraft.world.level.block.state.BlockBehaviour;
@@ -28,6 +36,8 @@ import java.util.Optional;
 import org.jetbrains.annotations.Nullable;
 
 public abstract class BaseCraftingTableBlock extends CraftingTableBlock implements BlockModelProvider, TagProvider, DropSelfLootProvider<BaseCraftingTableBlock> {
+    private static final Component CONTAINER_TITLE = Component.translatable("container.crafting");
+
     protected BaseCraftingTableBlock(Block source) {
         this(Properties.copy(source));
     }
@@ -36,6 +46,16 @@ public abstract class BaseCraftingTableBlock extends CraftingTableBlock implemen
         super(properties);
     }
 
+    @Override
+    public MenuProvider getMenuProvider(BlockState state, Level level, BlockPos pos) {
+        ContainerLevelAccess access = ContainerLevelAccess.create(level, pos);
+        return new SimpleMenuProvider((id, inventory, player) -> new CraftingMenu(id, inventory, access) {
+            @Override
+            public boolean stillValid(Player player) {
+                return stillValid(access, player, BaseCraftingTableBlock.this);
+            }
+        }, CONTAINER_TITLE);
+    }
 
     @Override
     @OnlyIn(Dist.CLIENT)

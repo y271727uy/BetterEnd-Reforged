@@ -16,6 +16,7 @@ import net.minecraft.world.level.material.FogType;
 import net.minecraftforge.fml.ModList;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
+import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
@@ -29,9 +30,21 @@ public class FogRendererMixin {
     @Shadow
     private static float fogBlue;
 
+    // setupColor/setupFog run several times per frame; the mod list never changes after load.
+    @Unique
+    private static Boolean bclib_hasDistantHorizons;
+
     private static boolean hasDistantHorizons() {
-        ModList list = ModList.get();
-        return list != null && list.isLoaded("distanthorizons");
+        Boolean cached = bclib_hasDistantHorizons;
+        if (cached == null) {
+            ModList list = ModList.get();
+            if (list == null) {
+                return false;
+            }
+            cached = list.isLoaded("distanthorizons");
+            bclib_hasDistantHorizons = cached;
+        }
+        return cached;
     }
 
     @Inject(method = "setupColor", at = @At("RETURN"))

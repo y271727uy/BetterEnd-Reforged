@@ -7,16 +7,12 @@
   "client": [
     "AnvilScreenMixin",
     "AtlasSetMixin",
-    "BlockMixin",
     "ClientLevelMixin",
-    "ClientPacketListenerMixin",
     "FogRendererMixin",
     "ForgeHooksClientMixin",
     "ItemColorsMixin",
     "LayerDefinitionsMixin",
     "LevelRendererMixin",
-    "ModelBakeryMixin",
-    "ModelManagerMixin",
     "WorldCreationUIStateMixin",
     "boat.BoatRendererMixin"
   ],

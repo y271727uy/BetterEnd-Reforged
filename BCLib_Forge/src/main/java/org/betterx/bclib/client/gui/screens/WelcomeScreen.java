@@ -5,7 +5,6 @@ import org.betterx.bclib.client.gui.layout.components.*;
 import org.betterx.bclib.client.gui.layout.values.Size;
 import org.betterx.bclib.BCLib;
 import org.betterx.bclib.config.Configs;
-import org.betterx.bclib.networking.VersionChecker;
 import org.betterx.bclib.registry.PresetsRegistry;
 import org.betterx.bclib.worlds.together.WorldsTogether;
 import org.betterx.bclib.worlds.together.worldPreset.WorldPresets;
@@ -62,26 +61,10 @@ public class WelcomeScreen extends BCLibLayoutScreen {
                                fit(), fit(),
                                Component.translatable("bclib.updates.donate").setStyle(Style.EMPTY.withColor(ColorHelper.YELLOW))
                        )
-                       .onPress((bt) -> openLink(UpdatesScreen.DONATION_URL)).centerVertical();
+                       .onPress((bt) -> openLink("https://www.buymeacoffee.com/quiqueck")).centerVertical();
         }
 
         addSeparator(innerContent, ICON_BETTERNETHER);
-
-        // Do Update Checks
-        Checkbox check = innerContent.addCheckbox(
-                                             fit(),
-                                             fit(),
-                                             translatable("title.config.bclib.client.version.check"),
-                                             Configs.CLIENT_CONFIG.checkVersions()
-                                     )
-                                     .onChange((cb, state) -> {
-                                         Configs.CLIENT_CONFIG.setCheckVersions(state);
-                                     });
-        innerContent.addSpacer(2);
-        HorizontalStack dscBox = innerContent.indent(24);
-        dscBox.addMultilineText(fill(), fit(), translatable("description.config.bclib.client.version.check"))
-              .setColor(ColorHelper.GRAY);
-        dscBox.addSpacer(8);
 
         // Hide Experimental Dialog
         innerContent.addSpacer(8);
@@ -95,7 +78,7 @@ public class WelcomeScreen extends BCLibLayoutScreen {
                                                 Configs.CLIENT_CONFIG.setSuppressExperimentalDialog(state);
                                             });
         innerContent.addSpacer(2);
-        dscBox = innerContent.indent(24);
+        HorizontalStack dscBox = innerContent.indent(24);
         dscBox.addMultilineText(
                       fill(),
                       fit(),
@@ -137,7 +120,6 @@ public class WelcomeScreen extends BCLibLayoutScreen {
         innerContent.addSpacer(16);
         innerContent.addButton(fit(), fit(), CommonComponents.GUI_PROCEED).onPress((bt) -> {
             Configs.CLIENT_CONFIG.setDidShowWelcomeScreen();
-            Configs.CLIENT_CONFIG.setCheckVersions(check.isChecked());
             Configs.CLIENT_CONFIG.setSuppressExperimentalDialog(experimental.isChecked());
             Configs.CLIENT_CONFIG.setForceBetterXPreset(betterx.isChecked());
             Configs.CLIENT_CONFIG.saveChanges();
@@ -147,7 +129,6 @@ public class WelcomeScreen extends BCLibLayoutScreen {
                 WorldPresets.setDEFAULT(PresetsRegistry.BCL_WORLD);
             else
                 WorldPresets.setDEFAULT(net.minecraft.world.level.levelgen.presets.WorldPresets.NORMAL);
-            VersionChecker.startCheck(true);
             onClose();
         }).alignRight();
 

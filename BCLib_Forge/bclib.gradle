@@ -68,12 +68,20 @@ sourceSets {
     }
 }
 
+configurations {
+    bundledMixinExtras
+    runtimeOnly.extendsFrom bundledMixinExtras
+}
+
 dependencies {
     minecraft "net.minecraftforge:forge:${project.minecraft_version}-${project.forge_version}"
 
     annotationProcessor "org.spongepowered:mixin:0.8.5:processor"
-    compileOnly "io.github.llamalad7:mixinextras-common:0.3.5"
-    annotationProcessor "io.github.llamalad7:mixinextras-common:0.3.5"
+    compileOnly "io.github.llamalad7:mixinextras-common:${mixinextras_version}"
+    annotationProcessor "io.github.llamalad7:mixinextras-common:${mixinextras_version}"
+    bundledMixinExtras("io.github.llamalad7:mixinextras-forge:${mixinextras_version}") {
+        transitive = false
+    }
 
     compileOnly "dev.emi:emi-forge:${emi_version}:api"
     runtimeOnly fg.deobf("dev.emi:emi-forge:${emi_version}")
@@ -146,7 +154,6 @@ tasks.named("check") {
 
 javadoc {
     options.tags = ["reason"]
-    options.stylesheetFile = new File(projectDir, "javadoc.css");
 }
 
 task javadocJar(type: Jar, dependsOn: javadoc) {
@@ -201,6 +208,33 @@ task devJar(type: Jar) {
                         "together.mixins.client.json"
                 )
         )
+    }
+}
+
+def mixinExtrasMetadata = layout.buildDirectory.file('generated/mixinextras/META-INF/jarjar/metadata.json')
+tasks.register('generateMixinExtrasMetadata') {
+    inputs.files(configurations.bundledMixinExtras)
+    inputs.property('mixinExtrasVersion', mixinextras_version)
+    outputs.file(mixinExtrasMetadata)
+    doLast {
+        def artifact = configurations.bundledMixinExtras.resolvedConfiguration.resolvedArtifacts.iterator().next()
+        def metadata = [jars: [[
+                identifier: [group: artifact.moduleVersion.id.group, artifact: artifact.name],
+                version: [range: "[${mixinextras_version},)", artifactVersion: artifact.moduleVersion.id.version],
+                path: "META-INF/jarjar/${artifact.file.name}",
+                isObfuscated: false
+        ]]]
+        def output = mixinExtrasMetadata.get().asFile
+        output.parentFile.mkdirs()
+        output.setText(groovy.json.JsonOutput.prettyPrint(groovy.json.JsonOutput.toJson(metadata)), 'UTF-8')
+    }
+}
+
+[tasks.named('jar'), tasks.named('devJar')].each { archive ->
+    archive.configure {
+        dependsOn tasks.named('generateMixinExtrasMetadata')
+        from(configurations.bundledMixinExtras) { into 'META-INF/jarjar' }
+        from(mixinExtrasMetadata) { into 'META-INF/jarjar' }
     }
 }
 

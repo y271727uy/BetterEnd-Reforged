@@ -4,7 +4,6 @@ import org.betterx.bclib.api.v2.levelgen.biomes.BCLBiome;
 import org.betterx.bclib.api.v2.levelgen.biomes.BCLBiomeRegistry;
 import org.betterx.bclib.api.v2.levelgen.biomes.BiomeAPI;
 import org.betterx.bclib.util.BlocksHelper;
-import org.betterx.betterend.interfaces.ISlime;
 import org.betterx.betterend.registry.EndBiomes;
 import org.betterx.betterend.util.GlobalState;
 import org.betterx.bclib.worlds.together.tag.v3.CommonBlockTags;
@@ -21,7 +20,6 @@ import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.DifficultyInstance;
-import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
@@ -42,7 +40,7 @@ import net.minecraft.world.level.block.Blocks;
 
 import java.util.EnumSet;
 
-public class EndSlimeEntity extends Slime implements ISlime {
+public class EndSlimeEntity extends Slime {
     private static final EntityDataAccessor<Byte> VARIANT = SynchedEntityData.defineId(
             EndSlimeEntity.class,
             EntityDataSerializers.BYTE
@@ -146,6 +144,7 @@ public class EndSlimeEntity extends Slime implements ISlime {
                 float g = ((float) (l % 2) - 0.5F) * f;
                 float h = ((float) (l / 2) - 0.5F) * f;
                 EndSlimeEntity slimeEntity = (EndSlimeEntity) this.getType().create(this.level());
+                if (slimeEntity == null) continue;
                 if (this.isPersistenceRequired()) {
                     slimeEntity.setPersistenceRequired();
                 }
@@ -154,7 +153,7 @@ public class EndSlimeEntity extends Slime implements ISlime {
                 slimeEntity.setCustomName(text);
                 slimeEntity.setNoAi(bl);
                 slimeEntity.setInvulnerable(this.isInvulnerable());
-                ((ISlime) slimeEntity).be_setSlimeSize(j, true);
+                slimeEntity.setSize(j, true);
                 slimeEntity.refreshDimensions();
                 slimeEntity.moveTo(
                         this.getX() + (double) g,
@@ -167,22 +166,9 @@ public class EndSlimeEntity extends Slime implements ISlime {
             }
         }
 
-        ((ISlime) this).entityRemove(reason);
-    }
-
-    @Override
-    public void be_setSlimeSize(int size, boolean heal) {
-        this.setSize(size, heal);
-    }
-
-    @Override
-    public void entityRemove(RemovalReason removalReason) {
-        super.remove(removalReason);
-    }
-
-    @Override
-    protected void dropFromLootTable(DamageSource source, boolean causedByPlayer) {
-        super.dropFromLootTable(source, causedByPlayer);
+        // Complete entity removal after handling the split above.
+        this.setRemoved(reason);
+        this.invalidateCaps();
     }
 
     public int getSlimeType() {

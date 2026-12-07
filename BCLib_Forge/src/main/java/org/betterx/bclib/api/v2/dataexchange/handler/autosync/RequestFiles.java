@@ -92,7 +92,9 @@ public class RequestFiles extends DataHandler.FromClient {
             return;
         }
 
+        // Never trust the client here: mod jars are never handed out.
         List<AutoFileSyncEntry> syncEntries = files.stream()
+                                                   .filter(asid -> !(asid instanceof AutoSyncID.ForModFileRequest))
                                                    .map(asid -> AutoFileSyncEntry.findMatching(asid))
                                                    .filter(e -> e != null)
                                                    .collect(Collectors.toList());

@@ -7,16 +7,13 @@
   "refmap": "betterend.refmap.json",
   "mixins": [
     "CarvedPumpkinBlockMixin",
-    "BlockBehaviourMixin",
     "BlockLionfishWorldGenMixin",
     "ChorusFlowerBlockMixin",
-    "ChorusPlantBlockMixin",
     "ChorusPlantFeatureMixin",
+    "DragonRespawnAnimationMixin",
     "EndCityFeatureMixin",
     "EndDragonFightMixin",
-    "EnderManMixin",
     "EndPodiumFeatureMixin",
-    "EndSpikeMixin",
     "FallingBlockEntityMixin",
     "LevelMixin",
     "LivingEntityMixin",
@@ -24,17 +21,13 @@
     "NoiseChunkMixin",
     "NoiseGeneratorSettingsMixin",
     "NoiseInterpolatorAccessor",
-    "PlayerAdvancementsMixin",
-    "PlayerMixin",
     "ServerLevelMixin",
     "ServerPlayerMixin",
     "ServerPlayerGameModeMixin",
-    "SlimeMixin",
     "SpikeFeatureMixin",
     "StructureMixin",
     "portal.EntityAccessor",
-    "portal.EntityMixin",
-    "portal.ServerPlayerAccessor"
+    "portal.EntityMixin"
   ],
   "injectors": {
     "defaultRequire": 1

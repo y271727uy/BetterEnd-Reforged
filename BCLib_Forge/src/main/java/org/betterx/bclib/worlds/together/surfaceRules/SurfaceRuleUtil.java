@@ -15,10 +15,8 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.BiomeSource;
 import net.minecraft.world.level.dimension.LevelStem;
-import net.minecraft.world.level.levelgen.NoiseGeneratorSettings;
 import net.minecraft.world.level.levelgen.SurfaceRules;
 
-import java.lang.reflect.Field;
 import java.util.ArrayList;
 import java.util.LinkedList;
 import java.util.List;
@@ -36,12 +34,16 @@ public class SurfaceRuleUtil {
         return registry.stream()
                        .filter(a -> a != null && a.biomeID != null && a.biomeID.equals(
                                biomeID))
-                       .map(a -> a.ruleSource)
+                       .map(a -> SurfaceRules.ifTrue(
+                               SurfaceRules.isBiome(ResourceKey.create(Registries.BIOME, a.biomeID)),
+                               a.ruleSource
+                       ))
                        .toList();
 
     }
 
     private static List<SurfaceRules.RuleSource> getRulesForBiomes(List<Biome> biomes) {
+        if (biomes.isEmpty()) return List.of();
         Registry<Biome> biomeRegistry = WorldBootstrap.getLastRegistryAccess().registryOrThrow(Registries.BIOME);
         List<ResourceLocation> biomeIDs = biomes.stream()
                                                 .map(b -> biomeRegistry.getKey(b))
@@ -54,13 +56,14 @@ public class SurfaceRuleUtil {
                        .collect(Collectors.toCollection(LinkedList::new));
     }
 
-    private static SurfaceRules.RuleSource mergeSurfaceRules(
+    public static SurfaceRules.RuleSource mergeSurfaceRules(
             ResourceKey<LevelStem> dimensionKey,
             SurfaceRules.RuleSource org,
             BiomeSource source,
             List<SurfaceRules.RuleSource> additionalRules
     ) {
         if (additionalRules == null || additionalRules.isEmpty()) return null;
+        additionalRules = new ArrayList<>(additionalRules);
         final int count = additionalRules.size();
         if (org instanceof SurfaceRules.SequenceRuleSource sequenceRule) {
             List<SurfaceRules.RuleSource> existingSequence = sequenceRule.sequence();
@@ -102,40 +105,16 @@ public class SurfaceRuleUtil {
         return new SurfaceRules.SequenceRuleSource(additionalRules);
     }
 
-    public static void injectSurfaceRules(
+    public static List<SurfaceRules.RuleSource> getAdditionalSurfaceRules(
             ResourceKey<LevelStem> dimensionKey,
-            NoiseGeneratorSettings noiseSettings,
             BiomeSource loadedBiomeSource
     ) {
-        if (((Object) noiseSettings) instanceof SurfaceRuleProvider srp) {
-            SurfaceRules.RuleSource originalRules = srp.bclib_getOriginalSurfaceRules();
-            List<Biome> biomesWithBCLRules = loadedBiomeSource instanceof BCLBiomeSource bclBiomeSource
-                    ? bclBiomeSource.ownedPossibleBiomes().stream().map(Holder::value).toList()
-                    : List.of();
-            List<SurfaceRules.RuleSource> additionalRules = new ArrayList<>(getRulesForBiomes(biomesWithBCLRules));
-            additionalRules.addAll(ExternalSurfaceRuleCompat.getRules(dimensionKey, loadedBiomeSource));
-            if (additionalRules.isEmpty()) {
-                return;
-            }
-            srp.bclib_overwriteSurfaceRules(mergeSurfaceRules(
-                    dimensionKey,
-                    originalRules,
-                    loadedBiomeSource,
-                    additionalRules
-            ));
-            invalidateTerraBlenderSurfaceRuleCache(noiseSettings);
-        }
-    }
-
-    private static void invalidateTerraBlenderSurfaceRuleCache(NoiseGeneratorSettings noiseSettings) {
-        try {
-            Field cache = noiseSettings.getClass().getDeclaredField("namespacedSurfaceRuleSource");
-            cache.setAccessible(true);
-            cache.set(noiseSettings, null);
-        } catch (NoSuchFieldException ignored) {
-        } catch (ReflectiveOperationException e) {
-            BCLib.LOGGER.warning("Unable to invalidate TerraBlender surface rule cache", e);
-        }
+        List<Biome> biomes = loadedBiomeSource instanceof BCLBiomeSource bclBiomeSource
+                ? bclBiomeSource.ownedPossibleBiomes().stream().map(Holder::value).toList()
+                : List.of();
+        List<SurfaceRules.RuleSource> rules = new ArrayList<>(getRulesForBiomes(biomes));
+        rules.addAll(ExternalSurfaceRuleCompat.getRules(dimensionKey, loadedBiomeSource));
+        return List.copyOf(rules);
     }
 
     public static void injectSurfaceRulesToAllDimensions(Registry<LevelStem> dimensionRegistry) {

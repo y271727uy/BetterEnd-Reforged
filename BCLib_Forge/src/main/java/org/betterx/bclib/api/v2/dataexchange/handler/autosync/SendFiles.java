@@ -95,7 +95,7 @@ public class SendFiles extends DataHandler.FromServer {
     @OnlyIn(Dist.CLIENT)
     @Override
     protected void deserializeIncomingDataOnClient(FriendlyByteBuf buf, PacketSender responseSender) {
-        if (Configs.CLIENT_CONFIG.isAcceptingConfigs() || Configs.CLIENT_CONFIG.isAcceptingFiles() || Configs.CLIENT_CONFIG.isAcceptingMods()) {
+        if (Configs.CLIENT_CONFIG.isAcceptingConfigs() || Configs.CLIENT_CONFIG.isAcceptingFiles()) {
             token = readString(buf);
             if (!token.equals(RequestFiles.currentToken)) {
                 RequestFiles.newToken();
@@ -116,9 +116,6 @@ public class SendFiles extends DataHandler.FromServer {
                     if (p.first.isConfigFile() && Configs.CLIENT_CONFIG.isAcceptingConfigs()) {
                         receivedFiles.add(p);
                         type = "Accepted Config ";
-                    } else if (p.first instanceof AutoFileSyncEntry.ForModFileRequest && Configs.CLIENT_CONFIG.isAcceptingMods()) {
-                        receivedFiles.add(p);
-                        type = "Accepted Mod ";
                     } else if (Configs.CLIENT_CONFIG.isAcceptingFiles()) {
                         receivedFiles.add(p);
                         type = "Accepted File ";
@@ -138,7 +135,7 @@ public class SendFiles extends DataHandler.FromServer {
     @OnlyIn(Dist.CLIENT)
     @Override
     protected void runOnClientGameThread(Minecraft client) {
-        if (Configs.CLIENT_CONFIG.isAcceptingConfigs() || Configs.CLIENT_CONFIG.isAcceptingFiles() || Configs.CLIENT_CONFIG.isAcceptingMods()) {
+        if (Configs.CLIENT_CONFIG.isAcceptingConfigs() || Configs.CLIENT_CONFIG.isAcceptingFiles()) {
             BCLib.LOGGER.info("Writing Files:");
 
             for (Pair<AutoFileSyncEntry, byte[]> entry : receivedFiles) {
@@ -160,33 +157,10 @@ public class SendFiles extends DataHandler.FromServer {
             return;
         }
 
-        if (!PathUtil.MOD_BAK_FOLDER.toFile().exists()) {
-            PathUtil.MOD_BAK_FOLDER.toFile().mkdirs();
+        if (fileName == null) {
+            return;
         }
-
-        Path path = fileName != null ? fileName.toPath() : null;
-        Path removeAfter = null;
-        if (e instanceof AutoFileSyncEntry.ForModFileRequest mase) {
-            removeAfter = path;
-            int count = 0;
-            final String prefix = "_bclib_synced_";
-            String name = prefix + mase.modID + "_" + mase.version.replace(".", "_") + ".jar";
-            do {
-                if (path != null) {
-                    //move to the same directory as the existing Mod
-                    path = path.getParent()
-                               .resolve(name);
-                } else {
-                    //move to the default mode location
-                    path = PathUtil.MOD_FOLDER.resolve(name);
-                }
-                count++;
-                name = prefix + mase.modID + "_" + mase.version.replace(".", "_") + "__" + String.format(
-                        "%03d",
-                        count
-                ) + ".jar";
-            } while (path.toFile().exists());
-        }
+        final Path path = fileName.toPath();
 
         BCLib.LOGGER.info("	- Writing " + path + " (" + PathUtil.humanReadableFileSize(data.length) + ")");
         try {
@@ -196,23 +170,7 @@ public class SendFiles extends DataHandler.FromServer {
                 parentFile.mkdirs();
             }
             Files.write(path, data);
-            if (removeAfter != null) {
-                final String bakFileName = removeAfter.toFile().getName();
-                String collisionFreeName = bakFileName;
-                Path targetPath;
-                int count = 0;
-                do {
-                    targetPath = PathUtil.MOD_BAK_FOLDER.resolve(collisionFreeName);
-                    count++;
-                    collisionFreeName = String.format("%03d", count) + "_" + bakFileName;
-                } while (targetPath.toFile().exists());
-
-                BCLib.LOGGER.info("	- Moving " + removeAfter + " to " + targetPath);
-                removeAfter.toFile().renameTo(targetPath.toFile());
-            }
             AutoSync.didReceiveFile(e, fileName);
-
-
         } catch (IOException ioException) {
             BCLib.LOGGER.error("	--> Writing " + fileName + " failed: " + ioException);
         }

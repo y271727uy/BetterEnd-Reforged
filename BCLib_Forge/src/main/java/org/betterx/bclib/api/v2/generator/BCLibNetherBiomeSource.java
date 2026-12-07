@@ -4,6 +4,8 @@ import org.betterx.bclib.BCLib;
 import org.betterx.bclib.api.v2.generator.config.BCLNetherBiomeSourceConfig;
 import org.betterx.bclib.api.v2.generator.config.MapBuilderFunction;
 import org.betterx.bclib.api.v2.generator.map.MapStack;
+import org.betterx.bclib.api.v2.generator.map.hex.HexBiomeMap;
+import org.betterx.bclib.api.v2.generator.map.square.SquareBiomeMap;
 import org.betterx.bclib.api.v2.levelgen.biomes.BCLBiomeRegistry;
 import org.betterx.bclib.api.v2.levelgen.biomes.BiomeAPI;
 import org.betterx.bclib.interfaces.BiomeMap;
@@ -45,6 +47,9 @@ public class BCLibNetherBiomeSource extends BCLBiomeSource implements BiomeSourc
                     .apply(instance, instance.stable(BCLibNetherBiomeSource::new))
             );
     private BiomeMap biomeMap;
+    // Worldgen calls getNoiseBiome from many threads at once, so each thread gets its own cache.
+    private final ThreadLocal<BiomeLookupCache<BiomePicker.ActualBiome>> lookupCache =
+            ThreadLocal.withInitial(BiomeLookupCache::new);
     private BiomePicker biomePicker;
     private BCLNetherBiomeSourceConfig config;
 
@@ -118,18 +123,39 @@ public class BCLibNetherBiomeSource extends BCLBiomeSource implements BiomeSourc
     public Holder<Biome> getNoiseBiome(int biomeX, int biomeY, int biomeZ, Climate.Sampler var4) {
         if (!wasBound()) reloadBiomes(false);
 
+        final Holder<Biome> external = externalBiomeOrNull(biomeX, biomeY, biomeZ, var4);
+        if (external != null) {
+            return external;
+        }
+
         if (biomeMap == null) {
             Holder<Biome> fallback = this.ownedPossibleBiomes().stream()
                                         .findFirst()
                                         .orElseGet(() -> this.possibleBiomes().stream().findFirst().get());
-            return applyExternalBiomeSource(fallback, biomeX, biomeY, biomeZ, var4);
+            return fallback;
         }
 
         if ((biomeX & 63) == 0 && (biomeZ & 63) == 0) {
             biomeMap.clearCache();
         }
-        BiomePicker.ActualBiome bb = biomeMap.getBiome(biomeX << 2, biomeY << 2, biomeZ << 2);
-        return applyExternalBiomeSource(bb.biome, biomeX, biomeY, biomeZ, var4);
+        final BiomeMap map = biomeMap;
+        final int x = biomeX << 2;
+        final int z = biomeZ << 2;
+        BiomePicker.ActualBiome bb;
+        final Class<?> mapType = map.getClass();
+        if (mapType == HexBiomeMap.class || mapType == SquareBiomeMap.class) {
+            // 2D maps ignore the height, so one lookup serves the whole column. The vertical
+            // MapStack does depend on the height and is always asked directly.
+            final BiomeLookupCache<BiomePicker.ActualBiome> cache = lookupCache.get();
+            bb = cache.findColumn(map, 0, x, z);
+            if (bb == null) {
+                bb = map.getBiome(x, biomeY << 2, z);
+                cache.storeColumn(map, 0, x, z, bb);
+            }
+        } else {
+            bb = map.getBiome(x, biomeY << 2, z);
+        }
+        return bb.biome;
     }
 
     @Override

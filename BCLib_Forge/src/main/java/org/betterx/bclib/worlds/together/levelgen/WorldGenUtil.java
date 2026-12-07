@@ -30,7 +30,6 @@ import org.jetbrains.annotations.ApiStatus;
 
 public class WorldGenUtil {
     public static final String TAG_PRESET = "preset";
-    public static final String TAG_GENERATOR = "generator";
 
     public static WorldDimensions createWorldFromPreset(
             ResourceKey<WorldPreset> preset,
@@ -92,13 +91,6 @@ public class WorldGenUtil {
 
     public static CompoundTag getPresetsNbt() {
         return WorldConfig.getCompoundTag(WorldsTogether.MOD_ID, TAG_PRESET);
-    }
-
-    public static CompoundTag getGeneratorNbt() {
-        CompoundTag root = WorldConfig.getRootTag(WorldsTogether.MOD_ID);
-        if (root.contains(TAG_GENERATOR))
-            return WorldConfig.getCompoundTag(WorldsTogether.MOD_ID, TAG_GENERATOR);
-        return null;
     }
 
     public static class Context extends StemContext {

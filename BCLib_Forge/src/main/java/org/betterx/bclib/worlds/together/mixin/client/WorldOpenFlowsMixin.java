@@ -25,22 +25,12 @@ public abstract class WorldOpenFlowsMixin {
     protected abstract void doLoadLevel(Screen screen, String levelID, boolean safeMode, boolean canAskForBackup);
 
     @Inject(method = "loadLevel", cancellable = true, at = @At("HEAD"))
-    private void wt_callFixerOnLoad(Screen screen, String levelID, CallbackInfo ci) {
+    private void wt_prepareWorldLoad(Screen screen, String levelID, CallbackInfo ci) {
         WorldBootstrap.InGUI.setupLoadedWorld(levelID, this.levelSource);
-
-        if (WorldBootstrap.InGUI.applyWorldPatches(levelSource, levelID, (appliedFixes) -> {
-            WorldBootstrap.finishedWorldLoad();
+        WorldBootstrap.finishedWorldLoad();
+        if (WorldsTogether.SURPRESS_EXPERIMENTAL_DIALOG) {
             this.doLoadLevel(screen, levelID, false, false);
-        })) {
-            //cancel call when fix-screen is presented
             ci.cancel();
-        } else {
-            WorldBootstrap.finishedWorldLoad();
-            if (WorldsTogether.SURPRESS_EXPERIMENTAL_DIALOG) {
-                this.doLoadLevel(screen, levelID, false, false);
-                //cancel call as we manually start the level load here
-                ci.cancel();
-            }
         }
     }
 

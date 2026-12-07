@@ -22,9 +22,6 @@ import com.google.common.collect.Lists;
 import java.util.List;
 
 public class EndTags {
-    // Table with common (c) tags:
-    // https://fabricmc.net/wiki/tutorial:tags
-
     // Block Tags
     public static final TagKey<Block> PEDESTALS = TagManager.BLOCKS.makeTag(BetterEnd.MOD_ID, "pedestal");
 

@@ -5,15 +5,11 @@ import org.betterx.betterend.registry.EndBlockEntities;
 import org.betterx.betterend.registry.EndBlocks;
 import org.betterx.betterend.registry.EndParticles;
 import org.betterx.betterend.util.GlobalState;
-import org.betterx.bclib.items.elytra.BCLElytraItem;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.BlockPos.MutableBlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.item.ElytraItem;
-import net.minecraft.world.item.Item;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
@@ -75,26 +71,27 @@ public class BlockEntityHydrothermalVent extends BlockEntity {
         POS.set(worldPosition).move(Direction.UP);
         int height = active ? 85 : 25;
         AABB box = new AABB(POS.offset(-1, 0, -1), POS.offset(1, height, 1));
-        List<LivingEntity> entities = level.getEntitiesOfClass(LivingEntity.class, box);
-        if (entities.size() > 0) {
-            while (POS.getY() < box.maxY) {
-                BlockState blockState = level.getBlockState(POS);
-                if (blockState.isSolidRender(level, POS)) break;
-                if (blockState.isAir()) {
-                    double mult = active ? 3.0 : 5.0;
-                    float force = (float) ((1.0 - (POS.getY() / box.maxY)) / mult);
-                    entities.stream()
-                            .filter(entity -> (int) entity.getY() == POS.getY() && blockEntity.hasElytra(entity) && entity
-                                    .isFallFlying())
-                            .forEach(entity -> entity.moveRelative(force, POSITIVE_Y));
-                }
-                POS.move(Direction.UP);
-            }
+        // isFallFlying already covers every elytra source (chest slot, Curios, ElytraSlot, modded wings),
+        // so no separate equipment check is needed.
+        List<LivingEntity> gliders = level.getEntitiesOfClass(LivingEntity.class, box, LivingEntity::isFallFlying);
+        if (gliders.isEmpty()) {
+            return;
         }
-    }
-
-    private boolean hasElytra(LivingEntity entity) {
-        Item item = entity.getItemBySlot(EquipmentSlot.CHEST).getItem();
-        return item instanceof ElytraItem /*|| item instanceof ElytraModelProvider*/ || item instanceof BCLElytraItem;
+        final double mult = active ? 3.0 : 5.0;
+        while (POS.getY() < box.maxY) {
+            BlockState blockState = level.getBlockState(POS);
+            if (blockState.isSolidRender(level, POS)) break;
+            if (blockState.isAir()) {
+                final int y = POS.getY();
+                final float force = (float) ((1.0 - (y / box.maxY)) / mult);
+                for (int i = 0; i < gliders.size(); i++) {
+                    LivingEntity entity = gliders.get(i);
+                    if ((int) entity.getY() == y) {
+                        entity.moveRelative(force, POSITIVE_Y);
+                    }
+                }
+            }
+            POS.move(Direction.UP);
+        }
     }
 }

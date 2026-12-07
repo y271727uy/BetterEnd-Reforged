@@ -92,8 +92,8 @@ public class EndPortalBlock extends NetherPortalBlock implements RenderLayerProv
 
     @Override
     public void entityInside(BlockState state, Level world, BlockPos pos, Entity entity) {
-        if (validate(entity) && entity instanceof TravelingEntity te && te.be_getTravelerState() != null) {
-            te.be_getTravelerState().handleInsidePortal(pos);
+        if (validate(entity) && entity instanceof TravelingEntity te) {
+            te.be_getOrCreateTravelerState().handleInsidePortal(pos);
         }
     }
 
